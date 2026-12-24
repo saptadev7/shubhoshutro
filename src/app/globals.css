@@ -1,26 +1,121 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-ink: #080808;
+  --color-ink-soft: #171613;
+  --color-mustard: #ffc400;
+  --color-mustard-soft: #ffe9a3;
+  --color-sindoor: #c8102e;
+  --color-sindoor-soft: #f8d7dc;
+  --color-shankha: #fffdf5;
+  --color-paper: #f5f0e4;
+  --color-sand: #ece4d2;
+  --color-line: #ddd3bf;
+  --color-line-strong: #c7b99f;
+  --color-muted: #6b6456;
+  --color-muted-dark: #a39b8b;
+  --color-moss: #3f5a3b;
+  --color-moss-soft: #dde6d9;
+
+  --font-sans: var(--font-inter), var(--font-noto-sans-bengali), ui-sans-serif, system-ui,
+    sans-serif;
+  --font-bengali: var(--font-noto-sans-bengali), var(--font-inter), sans-serif;
+  --font-serif: var(--font-noto-serif-bengali), Georgia, "Times New Roman", serif;
+  --font-editorial: var(--font-noto-serif-bengali), Georgia, "Times New Roman", serif;
+
+  --shadow-lift: 0 18px 44px -24px rgb(8 8 8 / 0.28);
+  --shadow-card: 0 1px 0 0 rgb(8 8 8 / 0.04);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--color-shankha);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+html[lang="bn"] body {
+  font-family: var(--font-bengali);
+}
+
+html[lang="bn"] .font-editorial,
+html[lang="bn"] .font-serif {
+  font-family: var(--font-editorial);
+  line-height: 1.35;
+}
+
+html[lang="en"] .font-editorial,
+html[lang="en"] .font-serif {
+  font-family: var(--font-inter), Georgia, serif;
+  letter-spacing: -0.025em;
+}
+
+::selection {
+  background: var(--color-mustard);
+  color: var(--color-ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
+}
+
+.on-dark :focus-visible,
+.on-mustard :focus-visible {
+  outline-color: var(--color-mustard);
+}
+
+.on-mustard :focus-visible {
+  outline-color: var(--color-ink);
+}
+
+button,
+a,
+input,
+select,
+textarea {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:not(:disabled),
+[role="button"]:not([aria-disabled="true"]) {
+  cursor: pointer;
+}
+
+/* A subtle editorial rule used across marketing sections. */
+.rule-grid {
+  background-image: linear-gradient(to right, rgb(8 8 8 / 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(8 8 8 / 0.06) 1px, transparent 1px);
+  background-size: 56px 56px;
+}
+
+.dot-field {
+  background-image: radial-gradient(rgb(8 8 8 / 0.16) 1.1px, transparent 1.1px);
+  background-size: 18px 18px;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }

@@ -1,0 +1,83 @@
+import { redirect } from "next/navigation";
+import { OnboardingWizard } from "@/components/onboarding/onboarding-wizard";
+import { getActiveLocations, requireViewer } from "@/lib/data/access";
+
+export const metadata = { title: "Edit profile" };
+
+export default async function EditProfilePage() {
+  const viewer = await requireViewer();
+  if (viewer.profile.status === "suspended") redirect("/me");
+
+  const locations = await getActiveLocations();
+  const locationOptions = locations.map((location) => ({
+    id: location.id,
+    name: location.name,
+    nameBn: location.nameBn,
+    zone: location.zone,
+  }));
+
+  const p = viewer.profile;
+  const pref = viewer.prefs;
+  const initial = {
+    displayName: p.displayName,
+    fullName: p.fullName,
+    dateOfBirth: p.dateOfBirth,
+    gender: p.gender,
+    heightCm: p.heightCm,
+    maritalStatus: p.maritalStatus,
+    community: p.community ?? "",
+    about: p.about,
+    livesInKolkata: p.livesInKolkata,
+    currentLocalityId: p.currentLocalityId ?? "",
+    currentCity: p.currentCity,
+    willingToSettleInKolkata: p.willingToSettleInKolkata,
+    settlementTimeline: p.settlementTimeline,
+    settlementAreaIds: p.settlementAreaIds,
+    workLocation: p.workLocation ?? "",
+    openToRelocateWithinKolkata: p.openToRelocateWithinKolkata,
+    qualification: p.qualification,
+    institution: p.institution ?? "",
+    occupation: p.occupation ?? "",
+    employer: p.employer ?? "",
+    employmentType: p.employmentType,
+    incomeRange: p.incomeRange,
+    familyType: p.familyType,
+    familyIntro: p.familyIntro,
+    fatherOccupation: p.fatherOccupation ?? "",
+    motherOccupation: p.motherOccupation ?? "",
+    siblings: p.siblings ?? "",
+    familyLocation: p.familyLocation ?? "",
+    diet: p.diet,
+    smoking: p.smoking,
+    drinking: p.drinking,
+    interests: p.interests,
+    lifestyle: p.lifestyle ?? "",
+    religiousPractices: p.religiousPractices ?? "",
+    preferences: {
+      minAge: pref.minAge,
+      maxAge: pref.maxAge,
+      minHeightCm: pref.minHeightCm,
+      maxHeightCm: pref.maxHeightCm,
+      maritalStatuses: pref.maritalStatuses,
+      educationLevels: pref.educationLevels,
+      occupations: pref.occupations,
+      preferredAreaIds: pref.preferredAreaIds,
+      settlementRequired: pref.settlementRequired,
+      dietPreferences: pref.dietPreferences,
+      communityPreferences: pref.communityPreferences,
+      familyExpectations: pref.familyExpectations,
+      otherExpectations: pref.otherExpectations,
+    },
+  };
+
+  return (
+    <OnboardingWizard
+      locations={locationOptions}
+      initial={initial}
+      profileId={p.id}
+      isResume
+      embedded
+      rejectionReason={p.rejectionReason}
+    />
+  );
+}

@@ -1,0 +1,487 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { and, eq, ne } from "drizzle-orm";
+import { getDb } from "@/db";
+import {
+  consentRecords,
+  mediaObjects,
+  profilePhotos,
+  profilePreferences,
+  profiles,
+} from "@/db/schema";
+import { getSessionUser } from "@/lib/auth";
+import { getAllLocations, getProfileAccess, getViewer, type ProfileRow } from "@/lib/data/access";
+import {
+  actionError,
+  actionSuccess,
+  type ActionState,
+} from "@/lib/action-state";
+import { computeCompleteness } from "@/lib/domain/matching";
+import {
+  isOneOf,
+  PHOTO_VISIBILITIES,
+  type PhotoVisibility,
+  type ProfileVisibility,
+} from "@/lib/domain/constants";
+import {
+  isValidDateOfBirth,
+  parsePreferencesFromForm,
+  profilePayloadSchema,
+  validateProfileForReview,
+  type ProfilePayload,
+} from "@/lib/validation";
+
+const CONSENT_VERSION = "2026-12-draft";
+
+function revalidateProfileSurfaces(profileId?: string) {
+  for (const path of [
+    "/home",
+    "/search",
+    "/me",
+    "/me/edit",
+    "/me/preferences",
+    "/me/privacy",
+    "/admin/profiles",
+    "/admin/photos",
+    "/interests",
+    "/shortlist",
+  ]) {
+    revalidatePath(path);
+  }
+  if (profileId) revalidatePath(`/profiles/${profileId}`);
+}
+
+export type SaveProfileOptions = {
+  submit?: boolean;
+  profileId?: string;
+};
+
+export async function saveProfileAction(
+  input: ProfilePayload,
+  options: SaveProfileOptions = {},
+): Promise<ActionState> {
+  const user = await getSessionUser();
+  if (!user) return actionError("unauthorized");
+
+  const parsed = profilePayloadSchema.safeParse(input);
+  if (!parsed.success) {
+    const field = parsed.error.issues[0]?.path.join(".") ?? "form";
+    return actionError("invalid", field);
+  }
+  const data = parsed.data;
+
+  const db = await getDb();
+  let existing: ProfileRow | null = null;
+  let isOwner = true;
+
+  if (options.profileId) {
+    const access = await getProfileAccess(user.id, options.profileId);
+    if (!access || !access.permissions.includes("edit_profile")) {
+      return actionError("forbidden");
+    }
+    existing = access.profile;
+    isOwner = access.isOwner;
+  } else {
+    const rows = await db.select().from(profiles).where(eq(profiles.userId, user.id)).limit(1);
+    existing = rows[0] ?? null;
+  }
+
+  if (existing && existing.status === "suspended" && !isOwner) {
+    return actionError("forbidden");
+  }
+
+  if (existing?.status === "suspended") {
+    return actionError("suspended");
+  }
+
+  const wantsSubmit = Boolean(options.submit && isOwner);
+  if (wantsSubmit) {
+    if (!isValidDateOfBirth(data.dateOfBirth)) {
+      return actionError("incomplete", "dateOfBirth");
+    }
+    const validation = validateProfileForReview(data);
+    if (!validation.valid) {
+      return actionError("incomplete", validation.fields.join(","));
+    }
+  }
+
+  // Only accept locality IDs that exist in the admin-managed list.
+  const allLocations = await getAllLocations();
+  const validLocationIds = new Set(allLocations.map((location) => location.id));
+  const settlementAreaIds = data.settlementAreaIds.filter((id) => validLocationIds.has(id));
+  const currentLocalityId =
+    data.currentLocalityId && validLocationIds.has(data.currentLocalityId)
+      ? data.currentLocalityId
+      : null;
+  const preferences = {
+    ...data.preferences,
+    preferredAreaIds: data.preferences.preferredAreaIds.filter((id) => validLocationIds.has(id)),
+  };
+
+  if (wantsSubmit) {
+    if (data.livesInKolkata && !currentLocalityId) return actionError("incomplete", "currentLocalityId");
+    if (settlementAreaIds.length === 0) return actionError("incomplete", "settlementAreaIds");
+  }
+
+  const now = new Date();
+  const settlementChanged =
+    !existing ||
+    existing.livesInKolkata !== data.livesInKolkata ||
+    existing.willingToSettleInKolkata !== data.willingToSettleInKolkata ||
+    existing.settlementTimeline !== data.settlementTimeline ||
+    existing.currentLocalityId !== currentLocalityId ||
+    existing.settlementAreaIds.join(",") !== settlementAreaIds.join(",");
+
+  let status = existing?.status ?? "draft";
+  let rejectionReason = existing?.rejectionReason ?? null;
+  let approvedAt = existing?.approvedAt ?? null;
+
+  if (wantsSubmit) {
+    status = "pending";
+    rejectionReason = null;
+    approvedAt = null;
+  } else if (existing?.status === "rejected" && isOwner) {
+    // Keep "rejected" visible with the moderator note until resubmission.
+    status = "rejected";
+  }
+
+  const photoRows = existing
+    ? await db
+        .select({ id: profilePhotos.id })
+        .from(profilePhotos)
+        .where(and(eq(profilePhotos.profileId, existing.id), ne(profilePhotos.status, "removed")))
+    : [];
+
+  const fullName = data.fullName || data.displayName;
+  const completeness = computeCompleteness({
+    displayName: data.displayName,
+    dateOfBirth: data.dateOfBirth,
+    gender: data.gender,
+    heightCm: data.heightCm,
+    maritalStatus: data.maritalStatus,
+    about: data.about,
+    livesInKolkata: data.livesInKolkata,
+    currentLocalityId,
+    willingToSettleInKolkata: data.willingToSettleInKolkata,
+    settlementAreaIds,
+    qualification: data.qualification,
+    institution: data.institution,
+    occupation: data.occupation,
+    employer: data.employer,
+    familyType: data.familyType,
+    familyIntro: data.familyIntro,
+    diet: data.diet,
+    interests: data.interests,
+    photoCount: photoRows.length,
+  });
+
+  const coreValues = {
+    displayName: data.displayName,
+    fullName,
+    dateOfBirth: data.dateOfBirth,
+    gender: data.gender,
+    heightCm: data.heightCm,
+    maritalStatus: data.maritalStatus,
+    community: data.community,
+    about: data.about,
+    livesInKolkata: data.livesInKolkata,
+    currentLocalityId: data.livesInKolkata ? currentLocalityId : currentLocalityId,
+    currentCity: data.livesInKolkata ? data.currentCity ?? "Kolkata" : data.currentCity ?? "Outside Kolkata",
+    willingToSettleInKolkata: data.willingToSettleInKolkata,
+    settlementTimeline: data.settlementTimeline,
+    settlementAreaIds,
+    workLocation: data.workLocation,
+    openToRelocateWithinKolkata: data.openToRelocateWithinKolkata,
+    qualification: data.qualification,
+    institution: data.institution,
+    occupation: data.occupation,
+    employer: data.employer,
+    employmentType: data.employmentType,
+    incomeRange: data.incomeRange,
+    familyType: data.familyType,
+    familyIntro: data.familyIntro,
+    fatherOccupation: data.fatherOccupation,
+    motherOccupation: data.motherOccupation,
+    siblings: data.siblings,
+    familyLocation: data.familyLocation,
+    diet: data.diet,
+    smoking: data.smoking,
+    drinking: data.drinking,
+    interests: data.interests,
+    lifestyle: data.lifestyle,
+    religiousPractices: data.religiousPractices,
+    completeness,
+    status,
+    rejectionReason,
+    approvedAt,
+    updatedAt: now,
+    ...(settlementChanged || wantsSubmit ? { lastSettlementConfirmedAt: now } : {}),
+  };
+
+  let profileId: string;
+
+  if (existing) {
+    profileId = existing.id;
+    await db.update(profiles).set(coreValues).where(eq(profiles.id, existing.id));
+  } else {
+    const inserted = await db
+      .insert(profiles)
+      .values({
+        ...coreValues,
+        userId: user.id,
+        createdByUserId: user.id,
+        status: "draft",
+      })
+      .returning({ id: profiles.id });
+    profileId = inserted[0].id;
+  }
+
+  const prefValues = {
+    minAge: preferences.minAge,
+    maxAge: preferences.maxAge,
+    minHeightCm: preferences.minHeightCm,
+    maxHeightCm: preferences.maxHeightCm,
+    maritalStatuses: preferences.maritalStatuses,
+    educationLevels: preferences.educationLevels,
+    occupations: preferences.occupations,
+    preferredAreaIds: preferences.preferredAreaIds,
+    settlementRequired: preferences.settlementRequired,
+    dietPreferences: preferences.dietPreferences,
+    communityPreferences: preferences.communityPreferences,
+    familyExpectations: preferences.familyExpectations,
+    otherExpectations: preferences.otherExpectations,
+    updatedAt: now,
+  };
+
+  await db
+    .insert(profilePreferences)
+    .values({ profileId, ...prefValues })
+    .onConflictDoUpdate({ target: profilePreferences.profileId, set: prefValues });
+
+  if (wantsSubmit) {
+    await db.insert(consentRecords).values([
+      { userId: user.id, type: "terms", version: CONSENT_VERSION, metadata: { source: "profile_submission" } },
+      { userId: user.id, type: "privacy", version: CONSENT_VERSION, metadata: { source: "profile_submission" } },
+    ]);
+  }
+
+  revalidateProfileSurfaces(profileId);
+  revalidatePath("/onboarding");
+  return { ok: true, code: status, message: "saved" };
+}
+
+export async function savePreferencesAction(
+  _prevState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const user = await getSessionUser();
+  if (!user) return actionError("unauthorized");
+  const viewer = await getViewer();
+  if (!viewer) return actionError("no_profile");
+
+  const preferences = parsePreferencesFromForm(formData);
+  if (!preferences) {
+    return actionError("invalid", "invalid_age_range");
+  }
+
+  const allLocations = await getAllLocations();
+  const validLocationIds = new Set(allLocations.map((location) => location.id));
+  const preferredAreaIds = preferences.preferredAreaIds.filter((id) => validLocationIds.has(id));
+
+  const db = await getDb();
+  await db
+    .insert(profilePreferences)
+    .values({
+      profileId: viewer.profile.id,
+      ...preferences,
+      preferredAreaIds,
+      updatedAt: new Date(),
+    })
+    .onConflictDoUpdate({
+      target: profilePreferences.profileId,
+      set: {
+        ...preferences,
+        preferredAreaIds,
+        updatedAt: new Date(),
+      },
+    });
+
+  revalidatePath("/me/preferences");
+  revalidatePath("/home");
+  revalidatePath("/search");
+  return actionSuccess("preferences_saved");
+}
+
+function revalidatePrivacy(profileId: string) {
+  revalidatePath("/me/privacy");
+  revalidatePath("/me");
+  revalidatePath("/home");
+  revalidatePath("/search");
+  revalidatePath(`/profiles/${profileId}`);
+}
+
+export async function updateVisibilityAction(
+  _prevState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const viewer = await getViewer();
+  if (!viewer) return actionError("unauthorized");
+  const visibility = formData.get("visibility");
+  if (visibility !== "visible" && visibility !== "restricted") return actionError("invalid");
+
+  const existingPaused = viewer.profile.visibility === "hidden";
+  const db = await getDb();
+  await db
+    .update(profiles)
+    .set({
+      visibility: visibility as ProfileVisibility,
+      // Returning from a paused profile also confirms the settlement plan.
+      ...(existingPaused ? { lastSettlementConfirmedAt: new Date() } : {}),
+      updatedAt: new Date(),
+    })
+    .where(eq(profiles.id, viewer.profile.id));
+  revalidatePrivacy(viewer.profile.id);
+  return actionSuccess("privacy_saved");
+}
+
+export async function updatePhotoVisibilityAction(
+  _prevState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const viewer = await getViewer();
+  if (!viewer) return actionError("unauthorized");
+  const value = formData.get("photoVisibility");
+  if (!isOneOf(value, PHOTO_VISIBILITIES)) return actionError("invalid");
+
+  const db = await getDb();
+  await db
+    .update(profiles)
+    .set({ photoVisibility: value as PhotoVisibility, updatedAt: new Date() })
+    .where(eq(profiles.id, viewer.profile.id));
+  revalidatePrivacy(viewer.profile.id);
+  return actionSuccess("privacy_saved");
+}
+
+export async function togglePauseAction(
+  _prevState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const viewer = await getViewer();
+  if (!viewer) return actionError("unauthorized");
+  const action = formData.get("action");
+  const db = await getDb();
+
+  if (action === "pause") {
+    await db
+      .update(profiles)
+      .set({ visibility: "hidden", updatedAt: new Date() })
+      .where(eq(profiles.id, viewer.profile.id));
+  } else if (action === "resume") {
+    await db
+      .update(profiles)
+      .set({ visibility: "visible", lastSettlementConfirmedAt: new Date(), updatedAt: new Date() })
+      .where(eq(profiles.id, viewer.profile.id));
+  } else {
+    return actionError("invalid");
+  }
+  revalidatePrivacy(viewer.profile.id);
+  return actionSuccess("privacy_saved");
+}
+
+export async function confirmSettlementAction(
+  _prevState: ActionState,
+  _formData: FormData,
+): Promise<ActionState> {
+  void _prevState;
+  void _formData;
+  const viewer = await getViewer();
+  if (!viewer) return actionError("unauthorized");
+  const db = await getDb();
+  await db
+    .update(profiles)
+    .set({ lastSettlementConfirmedAt: new Date(), updatedAt: new Date() })
+    .where(eq(profiles.id, viewer.profile.id));
+  revalidatePath("/home");
+  revalidatePath("/me");
+  return actionSuccess("settlement_confirmed");
+}
+
+export async function removePhotoAction(
+  _prevState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const viewer = await getViewer();
+  if (!viewer) return actionError("unauthorized");
+  const photoId = formData.get("photoId");
+  if (typeof photoId !== "string") return actionError("invalid");
+
+  const db = await getDb();
+  const rows = await db
+    .select()
+    .from(profilePhotos)
+    .where(and(eq(profilePhotos.id, photoId), eq(profilePhotos.profileId, viewer.profile.id)))
+    .limit(1);
+  const photo = rows[0];
+  if (!photo) return actionError("not_found");
+
+  await db.delete(profilePhotos).where(eq(profilePhotos.id, photo.id));
+  await db.delete(mediaObjects).where(eq(mediaObjects.id, photo.mediaId));
+
+  if (photo.isPrimary) {
+    const remaining = await db
+      .select({ id: profilePhotos.id })
+      .from(profilePhotos)
+      .where(and(eq(profilePhotos.profileId, viewer.profile.id), ne(profilePhotos.status, "removed")))
+      .orderBy(profilePhotos.sortOrder, profilePhotos.createdAt)
+      .limit(1);
+    if (remaining[0]) {
+      await db
+        .update(profilePhotos)
+        .set({ isPrimary: true })
+        .where(eq(profilePhotos.id, remaining[0].id));
+    }
+  }
+
+  revalidatePath("/me");
+  revalidatePath(`/profiles/${viewer.profile.id}`);
+  revalidatePath("/home");
+  return actionSuccess("photo_removed");
+}
+
+export async function makePrimaryPhotoAction(
+  _prevState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const viewer = await getViewer();
+  if (!viewer) return actionError("unauthorized");
+  const photoId = formData.get("photoId");
+  if (typeof photoId !== "string") return actionError("invalid");
+
+  const db = await getDb();
+  const rows = await db
+    .select({ id: profilePhotos.id })
+    .from(profilePhotos)
+    .where(
+      and(
+        eq(profilePhotos.id, photoId),
+        eq(profilePhotos.profileId, viewer.profile.id),
+        eq(profilePhotos.status, "approved"),
+      ),
+    )
+    .limit(1);
+  if (!rows[0]) return actionError("not_found");
+
+  await db.transaction(async (tx) => {
+    await tx
+      .update(profilePhotos)
+      .set({ isPrimary: false })
+      .where(eq(profilePhotos.profileId, viewer.profile.id));
+    await tx.update(profilePhotos).set({ isPrimary: true }).where(eq(profilePhotos.id, photoId));
+  });
+
+  revalidatePath("/me");
+  revalidatePath(`/profiles/${viewer.profile.id}`);
+  revalidatePath("/home");
+  return actionSuccess("primary_set");
+}

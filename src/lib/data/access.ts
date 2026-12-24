@@ -1,0 +1,400 @@
+import "server-only";
+import { cache } from "react";
+import { redirect } from "next/navigation";
+import { and, eq, inArray, ne, or } from "drizzle-orm";
+import { getDb } from "@/db";
+import {
+  blocks,
+  connections,
+  hiddenProfiles,
+  locations,
+  profileManagers,
+  profilePreferences,
+  profiles,
+  users,
+} from "@/db/schema";
+import { getSessionUser, type SessionUser } from "@/lib/auth";
+import type { KolkataZone, ManagerPermission } from "@/lib/domain/constants";
+import { computeCompatibility, type Compatibility, type MatchPreferences, type MatchProfile } from "@/lib/domain/matching";
+
+export type ProfileRow = typeof profiles.$inferSelect;
+export type PrefRow = typeof profilePreferences.$inferSelect;
+export type LocationRow = typeof locations.$inferSelect;
+export type UserRow = typeof users.$inferSelect;
+
+export type ViewerContext = {
+  user: SessionUser;
+  profile: ProfileRow;
+  prefs: PrefRow;
+  location: LocationRow | null;
+};
+
+export const defaultPreferences = (profileId: string): PrefRow => ({
+  profileId,
+  minAge: 24,
+  maxAge: 34,
+  minHeightCm: null,
+  maxHeightCm: null,
+  maritalStatuses: ["never_married"],
+  educationLevels: [],
+  occupations: [],
+  preferredAreaIds: [],
+  settlementRequired: true,
+  dietPreferences: [],
+  communityPreferences: [],
+  familyExpectations: "",
+  otherExpectations: "",
+  updatedAt: new Date(),
+});
+
+export const getViewer = cache(async (): Promise<ViewerContext | null> => {
+  const user = await getSessionUser();
+  if (!user) return null;
+  const db = await getDb();
+  const profileRows = await db
+    .select()
+    .from(profiles)
+    .where(eq(profiles.userId, user.id))
+    .limit(1);
+  const profile = profileRows[0];
+  if (!profile) return null;
+
+  const [prefRows, locationRows] = await Promise.all([
+    db.select().from(profilePreferences).where(eq(profilePreferences.profileId, profile.id)).limit(1),
+    profile.currentLocalityId
+      ? db.select().from(locations).where(eq(locations.id, profile.currentLocalityId)).limit(1)
+      : Promise.resolve([]),
+  ]);
+
+  return {
+    user,
+    profile,
+    prefs: prefRows[0] ?? defaultPreferences(profile.id),
+    location: locationRows[0] ?? null,
+  };
+});
+
+export async function requireUser(): Promise<SessionUser> {
+  const user = await getSessionUser();
+  if (!user) redirect("/login");
+  return user;
+}
+
+export async function requireViewer(): Promise<ViewerContext> {
+  await requireUser();
+  const viewer = await getViewer();
+  if (!viewer) redirect("/onboarding");
+  return viewer;
+}
+
+export async function requireAdmin(): Promise<SessionUser> {
+  const user = await requireUser();
+  if (user.role !== "admin" && user.role !== "moderator") redirect("/home");
+  return user;
+}
+
+export function isAdmin(user: Pick<SessionUser, "role"> | null | undefined): boolean {
+  return user?.role === "admin" || user?.role === "moderator";
+}
+
+export const getActiveLocations = cache(async (): Promise<LocationRow[]> => {
+  const db = await getDb();
+  return db
+    .select()
+    .from(locations)
+    .where(eq(locations.isActive, true))
+    .orderBy(locations.sortOrder, locations.name);
+});
+
+export const getAllLocations = cache(async (): Promise<LocationRow[]> => {
+  const db = await getDb();
+  return db.select().from(locations).orderBy(locations.sortOrder, locations.name);
+});
+
+export function locationLabel(location: Pick<LocationRow, "name" | "nameBn">, locale: "bn" | "en") {
+  return locale === "bn" ? location.nameBn : location.name;
+}
+
+export function toMatchPreferences(prefs: PrefRow): MatchPreferences {
+  return {
+    minAge: prefs.minAge,
+    maxAge: prefs.maxAge,
+    minHeightCm: prefs.minHeightCm,
+    maxHeightCm: prefs.maxHeightCm,
+    maritalStatuses: prefs.maritalStatuses,
+    educationLevels: prefs.educationLevels,
+    occupations: prefs.occupations,
+    preferredAreaIds: prefs.preferredAreaIds,
+    settlementRequired: prefs.settlementRequired,
+    dietPreferences: prefs.dietPreferences,
+    communityPreferences: prefs.communityPreferences,
+  };
+}
+
+export function toMatchProfile(
+  profile: ProfileRow,
+  prefs: PrefRow,
+  location: Pick<LocationRow, "zone"> | null,
+): MatchProfile {
+  return {
+    profileId: profile.id,
+    gender: profile.gender,
+    dateOfBirth: profile.dateOfBirth,
+    maritalStatus: profile.maritalStatus,
+    status: profile.status,
+    visibility: profile.visibility,
+    livesInKolkata: profile.livesInKolkata,
+    willingToSettleInKolkata: profile.willingToSettleInKolkata,
+    settlementTimeline: profile.settlementTimeline,
+    zone: (location?.zone as KolkataZone | undefined) ?? null,
+    currentLocalityId: profile.currentLocalityId,
+    settlementAreaIds: profile.settlementAreaIds,
+    qualification: profile.qualification,
+    occupation: profile.occupation,
+    community: profile.community,
+    diet: profile.diet,
+    smoking: profile.smoking,
+    drinking: profile.drinking,
+    heightCm: profile.heightCm,
+    preferences: toMatchPreferences(prefs),
+  };
+}
+
+export type CandidateRecord = {
+  profile: ProfileRow;
+  prefs: PrefRow;
+  location: LocationRow | null;
+  match: MatchProfile;
+};
+
+export const getExcludedProfileIds = cache(async (profileId: string): Promise<Set<string>> => {
+  const db = await getDb();
+  const [blockRows, hiddenRows] = await Promise.all([
+    db
+      .select({ a: blocks.blockerProfileId, b: blocks.blockedProfileId })
+      .from(blocks)
+      .where(or(eq(blocks.blockerProfileId, profileId), eq(blocks.blockedProfileId, profileId))),
+    db
+      .select({ hiddenProfileId: hiddenProfiles.hiddenProfileId })
+      .from(hiddenProfiles)
+      .where(eq(hiddenProfiles.profileId, profileId)),
+  ]);
+  const excluded = new Set<string>();
+  for (const row of blockRows) {
+    excluded.add(row.a === profileId ? row.b : row.a);
+  }
+  for (const row of hiddenRows) excluded.add(row.hiddenProfileId);
+  return excluded;
+});
+
+export type ViewerMatchInput = {
+  profileId: string;
+  gender: ProfileRow["gender"];
+  match: MatchProfile;
+};
+
+export async function getCandidatePool(viewer: ViewerMatchInput): Promise<CandidateRecord[]> {
+  const db = await getDb();
+  const excluded = await getExcludedProfileIds(viewer.profileId);
+  const rows = await db
+    .select({ profile: profiles, prefs: profilePreferences, location: locations })
+    .from(profiles)
+    .innerJoin(profilePreferences, eq(profilePreferences.profileId, profiles.id))
+    .leftJoin(locations, eq(locations.id, profiles.currentLocalityId))
+    .where(
+      and(
+        ne(profiles.gender, viewer.gender),
+        eq(profiles.status, "approved"),
+        ne(profiles.visibility, "hidden"),
+        ne(profiles.id, viewer.profileId),
+      ),
+    );
+
+  const candidates: CandidateRecord[] = [];
+  for (const row of rows) {
+    if (excluded.has(row.profile.id)) continue;
+    const match = toMatchProfile(row.profile, row.prefs, row.location);
+    const compatibility = computeCompatibility(viewer.match, match);
+    if (!compatibility.eligible) continue;
+    candidates.push({
+      profile: row.profile,
+      prefs: row.prefs,
+      location: row.location,
+      match,
+    });
+  }
+  return candidates;
+}
+
+export type RankedCandidate = CandidateRecord & {
+  compatibility: Compatibility;
+  primaryPhotoId: string | null;
+  photoCount: number;
+};
+
+export async function getPhotoMapForProfiles(
+  viewerProfileId: string,
+  targets: { id: string; photoVisibility: ProfileRow["photoVisibility"]; ownerUserId?: string }[],
+): Promise<Map<string, { id: string; isPrimary: boolean }[]>> {
+  const db = await getDb();
+  const allIds = targets.filter((t) => t.photoVisibility === "all").map((t) => t.id);
+  const connectionOnlyIds = targets
+    .filter((t) => t.photoVisibility === "connections")
+    .map((t) => t.id);
+
+  if (connectionOnlyIds.length > 0) {
+    const connectionRows = await db
+      .select({ a: connections.profileAId, b: connections.profileBId })
+      .from(connections)
+      .where(
+        and(
+          eq(connections.status, "active"),
+          or(eq(connections.profileAId, viewerProfileId), eq(connections.profileBId, viewerProfileId)),
+        ),
+      );
+    for (const row of connectionRows) {
+      const other = row.a === viewerProfileId ? row.b : row.a;
+      if (connectionOnlyIds.includes(other) && !allIds.includes(other)) allIds.push(other);
+    }
+  }
+
+  const map = new Map<string, { id: string; isPrimary: boolean }[]>();
+  if (allIds.length === 0) return map;
+
+  const { profilePhotos } = await import("@/db/schema");
+  const rows = await db
+    .select({
+      id: profilePhotos.id,
+      profileId: profilePhotos.profileId,
+      isPrimary: profilePhotos.isPrimary,
+      sortOrder: profilePhotos.sortOrder,
+    })
+    .from(profilePhotos)
+    .where(and(inArray(profilePhotos.profileId, allIds), eq(profilePhotos.status, "approved")))
+    .orderBy(profilePhotos.sortOrder);
+
+  for (const row of rows) {
+    const list = map.get(row.profileId) ?? [];
+    if (row.isPrimary) list.unshift({ id: row.id, isPrimary: true });
+    else list.push({ id: row.id, isPrimary: false });
+    map.set(row.profileId, list);
+  }
+  return map;
+}
+
+export async function decorateRankedCandidates(
+  viewerProfileId: string,
+  candidates: (CandidateRecord & { compatibility: RankedCandidate["compatibility"] })[],
+): Promise<RankedCandidate[]> {
+  const photoMap = await getPhotoMapForProfiles(
+    viewerProfileId,
+    candidates.map((c) => ({ id: c.profile.id, photoVisibility: c.profile.photoVisibility })),
+  );
+  return candidates.map((c) => {
+    const photos = photoMap.get(c.profile.id) ?? [];
+    return {
+      ...c,
+      primaryPhotoId: photos[0]?.id ?? null,
+      photoCount: photos.length,
+    };
+  });
+}
+
+export type ManagedProfile = {
+  profile: ProfileRow;
+  owner: { id: string; displayName: string; phone: string };
+  permissions: ManagerPermission[];
+};
+
+export async function getManagedProfiles(userId: string): Promise<ManagedProfile[]> {
+  const db = await getDb();
+  const rows = await db
+    .select({
+      profile: profiles,
+      ownerId: users.id,
+      ownerName: users.phone,
+      permissions: profileManagers.permissions,
+    })
+    .from(profileManagers)
+    .innerJoin(profiles, eq(profiles.id, profileManagers.profileId))
+    .innerJoin(users, eq(users.id, profiles.userId))
+    .where(and(eq(profileManagers.managerUserId, userId), eq(profileManagers.status, "active")));
+
+  return rows.map((row) => ({
+    profile: row.profile,
+    owner: { id: row.ownerId, displayName: row.profile.displayName, phone: row.ownerName },
+    permissions: row.permissions,
+  }));
+}
+
+export type ProfileAccess = {
+  profile: ProfileRow;
+  prefs: PrefRow;
+  location: LocationRow | null;
+  isOwner: boolean;
+  permissions: ManagerPermission[];
+};
+
+export async function getProfileAccess(
+  userId: string,
+  profileId: string,
+): Promise<ProfileAccess | null> {
+  const db = await getDb();
+  const rows = await db.select().from(profiles).where(eq(profiles.id, profileId)).limit(1);
+  const profile = rows[0];
+  if (!profile) return null;
+
+  const isOwner = profile.userId === userId;
+  let permissions: ManagerPermission[] = [];
+
+  if (!isOwner) {
+    const managerRows = await db
+      .select({ permissions: profileManagers.permissions })
+      .from(profileManagers)
+      .where(
+        and(
+          eq(profileManagers.profileId, profileId),
+          eq(profileManagers.managerUserId, userId),
+          eq(profileManagers.status, "active"),
+        ),
+      )
+      .limit(1);
+    if (!managerRows[0]) return null;
+    permissions = managerRows[0].permissions;
+  } else {
+    permissions = ["edit_profile", "shortlist"];
+  }
+
+  const [prefRows, locationRows] = await Promise.all([
+    db.select().from(profilePreferences).where(eq(profilePreferences.profileId, profileId)).limit(1),
+    profile.currentLocalityId
+      ? db.select().from(locations).where(eq(locations.id, profile.currentLocalityId)).limit(1)
+      : Promise.resolve([]),
+  ]);
+
+  return {
+    profile,
+    prefs: prefRows[0] ?? defaultPreferences(profileId),
+    location: locationRows[0] ?? null,
+    isOwner,
+    permissions,
+  };
+}
+
+export async function isActiveConnection(profileAId: string, profileBId: string): Promise<boolean> {
+  const db = await getDb();
+  const rows = await db
+    .select({ id: connections.id })
+    .from(connections)
+    .where(
+      and(
+        eq(connections.status, "active"),
+        or(
+          and(eq(connections.profileAId, profileAId), eq(connections.profileBId, profileBId)),
+          and(eq(connections.profileAId, profileBId), eq(connections.profileBId, profileAId)),
+        ),
+      ),
+    )
+    .limit(1);
+  return rows.length > 0;
+}

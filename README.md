@@ -1,36 +1,101 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Shubhoshutro (শুভসূত্র)
 
-## Getting Started
+**Shubhoshutro** is a Kolkata-first matrimonial platform for Hindu Bengalis. It is free during launch (no payments, subscriptions, boosts, paid visibility or payment gateway).
 
-First, run the development server:
+- **Product name (EN):** Shubhoshutro
+- **Product name (BN):** শুভসূত্র
+- **Tagline:** Two lives. One city. A shared future.
+
+## Overview
+
+Members create profiles, set partner preferences and settlement plans (current locality vs intended post-marriage residence in the Greater Kolkata area), discover matches through transparent preference-based scoring, express interest, accept/decline, and once mutually interested, use a free private text-only chat. Contact sharing (phone number) is opt-in per conversation. Photos start as `pending` and are only displayed after human review. Safety features include report/block/unmatch, an anti-scam message scanner, family-managed profiles with revocable manager invites, support tickets, and an admin/moderator area.
+
+The product model, workflows, and design decisions are documented in [docs/research.md](docs/research.md). Operational checklists live in [docs/launch-checklist.md](docs/launch-checklist.md); PWA/Play Store packaging notes in [docs/packaging.md](docs/packaging.md); legal review status in [docs/legal-review.md](docs/legal-review.md).
+
+## Tech stack
+
+- **Framework:** Next.js 16 (App Router, Turbopack), React 19, TypeScript (strict)
+- **Styling:** Tailwind CSS v4 + design-system primitives in `src/components/ui`
+- **Database:** Drizzle ORM over PostgreSQL in production; embedded PGlite locally (`DATABASE_URL` unset)
+- **Auth:** phone OTP (MSG91) or demo mode; HMAC-signed session tokens in HTTP-only cookies (`ss_session`, `ss_locale`)
+- **Validation:** zod schemas in `src/lib/validation.ts`
+- **Icons:** lucide-react; Radix primitives for dialogs/menus/selects
+- **Tests:** Vitest (unit tests for matching, safety, validation, formatting) plus an end-to-end smoke script (`pnpm smoke`)
+
+Fonts: Inter (English UI), Noto Sans Bengali (Bengali UI), Noto Serif Bengali (editorial headings). The wordmark is the supplied Alinur-based SVG (`public/brand/`); the গাঁটছড়া symbol is still pending and a temporary knot mark is used.
+
+## Getting started
+
+Prerequisites: Node.js 20+ and pnpm 11 (`packageManager: "pnpm@11.5.3"`).
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
+pnpm install
+pnpm setup        # apply migrations + seed demo data
 pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open <http://localhost:3000>. In development, demo mode is on: use the demo login buttons on `/login` (member `Ananya` / `Saptarshi`, admin `9000000000`) with demo OTP `123456`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Commands
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Command | Purpose |
+| --- | --- |
+| `pnpm dev` | Start the dev server |
+| `pnpm build` | Production build (Turbopack) |
+| `pnpm start` | Start the production server |
+| `pnpm lint` | ESLint |
+| `pnpm typecheck` | `tsc --noEmit` |
+| `pnpm test` | Vitest unit tests |
+| `pnpm db:generate` | Generate a Drizzle migration |
+| `pnpm db:migrate` | Apply migrations (Postgres or PGlite) |
+| `pnpm db:seed` | Seed demo data |
+| `pnpm smoke` | Build-dependent E2E smoke test (requires a production build) |
 
-## Learn More
+## Environment variables
 
-To learn more about Next.js, take a look at the following resources:
+Copy `.env.example` to `.env.local` (or export in the shell).
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| Variable | Required | Description |
+| --- | --- | --- |
+| `AUTH_SECRET` | production | Secret for signing session tokens. Required when `NODE_ENV=production`. |
+| `DATABASE_URL` | production | PostgreSQL connection string. When unset, local PGlite (`.data/pglite`) is used. |
+| `DEMO_MODE` | no | `"true"`/`"false"`; defaults to on outside production, off in production. |
+| `DEMO_OTP_CODE` | no | Override the demo OTP (default `123456`). |
+| `MSG91_AUTH_KEY`, `MSG91_TEMPLATE_ID`, `MSG91_SENDER_ID` | no | MSG91 credentials; when all three are set, real OTP SMS is sent instead of demo OTP. |
+| `MSG91_OTP_VAR` | no | Template variable for the OTP (default `OTP`). |
+| `PGLITE_DATA_DIR` | no | PGlite data directory (default `.data/pglite`). |
+| `NEXT_PUBLIC_APP_URL` | no | Public app URL, used for `metadataBase` and canonical URLs. |
+| `WORDMARK_SOURCE`, `TEMP` | no | Used by `scripts/build-brand-assets.mts` to rebuild wordmark assets. |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Project structure
 
-## Deploy on Vercel
+```
+src/
+  app/                 App Router routes (public, (app) member area, admin, API routes)
+  components/
+    ui/                Design-system primitives (buttons, forms, cards, dialogs, action forms)
+    app/               Shared member/admin components (profile cards, chat, dialogs, photo manager)
+    onboarding/        Onboarding wizard
+    brand/             Logo/wordmark helpers
+  lib/
+    i18n/              bn/en dictionaries + client i18n provider
+    domain/            Constants, matching, safety logic
+    data/              DB access helpers (access control, chat, notify)
+    validation.ts      zod schemas and form parsing
+  db/                  Drizzle schema + DB client (Postgres or PGlite)
+scripts/               seed, migrate, smoke test, brand asset build
+public/                Static assets (brand, icons, manifest, service worker, OG image)
+docs/                 Research, launch, packaging and legal review notes
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Testing
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Unit tests (Vitest): `pnpm test` — 54 tests across matching, safety, validation and formatting.
+
+End-to-end smoke test: `pnpm build && pnpm smoke`. It starts the production server on port 3417 (override with `SMOKE_PORT`), creates short-lived sessions for the seeded demo accounts, and probes public/member/manager/admin routes and API endpoints. Temporary sessions and the temporary manager row are removed afterwards; database data is otherwise untouched.
+
+## Known limitations / follow-ups
+
+- The final গাঁটছড়া symbol has not been supplied; a temporary knot mark is used until then.
+- Legal pages (`/legal/*`) and the consent version constant are drafts and must be reviewed by Indian counsel.
+- Real SMS (MSG91) credentials, a production domain, and Play Store listing assets are pending.

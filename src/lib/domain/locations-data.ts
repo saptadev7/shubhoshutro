@@ -1,0 +1,131 @@
+import type { KolkataZone } from "./constants";
+
+export type SeedLocation = {
+  name: string;
+  nameBn: string;
+  zone: KolkataZone;
+  district: string;
+  sortOrder: number;
+};
+
+export const LOCATION_SEED: SeedLocation[] = [
+  // South Kolkata (KMC)
+  { name: "Ballygunge", nameBn: "বালিগঞ্জ", zone: "south_kolkata", district: "Kolkata", sortOrder: 1 },
+  { name: "Gariahat", nameBn: "গড়িয়াহাট", zone: "south_kolkata", district: "Kolkata", sortOrder: 2 },
+  { name: "Jadavpur", nameBn: "যাদবপুর", zone: "south_kolkata", district: "Kolkata", sortOrder: 3 },
+  { name: "Tollygunge", nameBn: "টালিগঞ্জ", zone: "south_kolkata", district: "Kolkata", sortOrder: 4 },
+  { name: "Garia", nameBn: "গড়িয়া", zone: "south_kolkata", district: "Kolkata", sortOrder: 5 },
+  { name: "Behala", nameBn: "বেহালা", zone: "south_kolkata", district: "Kolkata", sortOrder: 6 },
+  { name: "Alipore", nameBn: "আলিপুর", zone: "south_kolkata", district: "Kolkata", sortOrder: 7 },
+  { name: "Bhowanipore", nameBn: "ভবানীপুর", zone: "south_kolkata", district: "Kolkata", sortOrder: 8 },
+  { name: "Kasba", nameBn: "কসবা", zone: "south_kolkata", district: "Kolkata", sortOrder: 9 },
+  { name: "Santoshpur", nameBn: "সন্তোষপুর", zone: "south_kolkata", district: "Kolkata", sortOrder: 10 },
+  { name: "Golf Green", nameBn: "গলফ গ্রিন", zone: "south_kolkata", district: "Kolkata", sortOrder: 11 },
+  { name: "Thakurpukur", nameBn: "ঠাকুরপুকুর", zone: "south_kolkata", district: "Kolkata", sortOrder: 12 },
+  { name: "Naktala", nameBn: "নাকতলা", zone: "south_kolkata", district: "Kolkata", sortOrder: 13 },
+  { name: "Ganguly Bagan", nameBn: "গাঙ্গুলি বাগান", zone: "south_kolkata", district: "Kolkata", sortOrder: 14 },
+  { name: "Lake Gardens", nameBn: "লেক গার্ডেন্স", zone: "south_kolkata", district: "Kolkata", sortOrder: 15 },
+  { name: "Dhakuria", nameBn: "ধাকুরিয়া", zone: "south_kolkata", district: "Kolkata", sortOrder: 16 },
+  { name: "New Alipore", nameBn: "নিউ আলিপুর", zone: "south_kolkata", district: "Kolkata", sortOrder: 17 },
+  { name: "Chetla", nameBn: "চেতলা", zone: "south_kolkata", district: "Kolkata", sortOrder: 18 },
+  { name: "Kalighat", nameBn: "কালীঘাট", zone: "south_kolkata", district: "Kolkata", sortOrder: 19 },
+  { name: "Bansdroni", nameBn: "বাঁশদ্রোণী", zone: "south_kolkata", district: "Kolkata", sortOrder: 20 },
+  { name: "Regent Park", nameBn: "রিজেন্ট পার্ক", zone: "south_kolkata", district: "Kolkata", sortOrder: 21 },
+  { name: "Haridevpur", nameBn: "হরিদেবপুর", zone: "south_kolkata", district: "Kolkata", sortOrder: 22 },
+  { name: "Barisha", nameBn: "বাড়িশা", zone: "south_kolkata", district: "Kolkata", sortOrder: 23 },
+  { name: "Taratala", nameBn: "তারাতলা", zone: "south_kolkata", district: "Kolkata", sortOrder: 24 },
+  { name: "Garden Reach", nameBn: "গার্ডেন রিচ", zone: "south_kolkata", district: "Kolkata", sortOrder: 25 },
+  { name: "Metiabruz", nameBn: "মেটিয়াবুরুজ", zone: "south_kolkata", district: "Kolkata", sortOrder: 26 },
+  { name: "Mukundapur", nameBn: "মুকুন্দপুর", zone: "south_kolkata", district: "Kolkata", sortOrder: 27 },
+
+  // Central Kolkata (KMC)
+  { name: "Park Street", nameBn: "পার্ক স্ট্রিট", zone: "central_kolkata", district: "Kolkata", sortOrder: 30 },
+  { name: "Esplanade", nameBn: "এসপ্ল্যানেড", zone: "central_kolkata", district: "Kolkata", sortOrder: 31 },
+  { name: "Bowbazar", nameBn: "বৌবাজার", zone: "central_kolkata", district: "Kolkata", sortOrder: 32 },
+  { name: "College Street", nameBn: "কলেজ স্ট্রিট", zone: "central_kolkata", district: "Kolkata", sortOrder: 33 },
+  { name: "Sealdah", nameBn: "শিয়ালদহ", zone: "central_kolkata", district: "Kolkata", sortOrder: 34 },
+  { name: "Entally", nameBn: "এন্টালি", zone: "central_kolkata", district: "Kolkata", sortOrder: 35 },
+  { name: "Tangra", nameBn: "ট্যাংরা", zone: "central_kolkata", district: "Kolkata", sortOrder: 36 },
+  { name: "Taltala", nameBn: "তালতলা", zone: "central_kolkata", district: "Kolkata", sortOrder: 37 },
+  { name: "Dharmatala", nameBn: "ধর্মতলা", zone: "central_kolkata", district: "Kolkata", sortOrder: 38 },
+  { name: "Burrabazar", nameBn: "বড়বাজার", zone: "central_kolkata", district: "Kolkata", sortOrder: 39 },
+  { name: "Hastings", nameBn: "হেস্টিংস", zone: "central_kolkata", district: "Kolkata", sortOrder: 40 },
+  { name: "Kidderpore", nameBn: "খিদিরপুর", zone: "central_kolkata", district: "Kolkata", sortOrder: 41 },
+  { name: "Bhabani Bhaban", nameBn: "ভবানী ভবন", zone: "central_kolkata", district: "Kolkata", sortOrder: 42 },
+
+  // North Kolkata (KMC and nearby)
+  { name: "Shyambazar", nameBn: "শ্যামবাজার", zone: "north_kolkata", district: "Kolkata", sortOrder: 50 },
+  { name: "Bagbazar", nameBn: "বাগবাজার", zone: "north_kolkata", district: "Kolkata", sortOrder: 51 },
+  { name: "Shobhabazar", nameBn: "শোভাবাজার", zone: "north_kolkata", district: "Kolkata", sortOrder: 52 },
+  { name: "Hatibagan", nameBn: "হাতিবাগান", zone: "north_kolkata", district: "Kolkata", sortOrder: 53 },
+  { name: "Maniktala", nameBn: "মানিকতলা", zone: "north_kolkata", district: "Kolkata", sortOrder: 54 },
+  { name: "Ultadanga", nameBn: "উল্টোডাঙা", zone: "north_kolkata", district: "Kolkata", sortOrder: 55 },
+  { name: "Belgachia", nameBn: "বেলগাছিয়া", zone: "north_kolkata", district: "Kolkata", sortOrder: 56 },
+  { name: "Chitpur", nameBn: "চিৎপুর", zone: "north_kolkata", district: "Kolkata", sortOrder: 57 },
+  { name: "Cossipore", nameBn: "কাশীপুর", zone: "north_kolkata", district: "Kolkata", sortOrder: 58 },
+  { name: "Paikpara", nameBn: "পাইকপাড়া", zone: "north_kolkata", district: "Kolkata", sortOrder: 59 },
+  { name: "Tala", nameBn: "তালা", zone: "north_kolkata", district: "Kolkata", sortOrder: 60 },
+  { name: "Rajabazar", nameBn: "রাজাবাজার", zone: "north_kolkata", district: "Kolkata", sortOrder: 61 },
+  { name: "Patipukur", nameBn: "পাটিপুকুর", zone: "north_kolkata", district: "Kolkata", sortOrder: 62 },
+  { name: "Dum Dum", nameBn: "দমদম", zone: "north_kolkata", district: "Kolkata", sortOrder: 63 },
+  { name: "Lake Town", nameBn: "লেক টাউন", zone: "north_kolkata", district: "North 24 Parganas", sortOrder: 64 },
+  { name: "Bangur Avenue", nameBn: "বাঙ্গুর অ্যাভিনিউ", zone: "north_kolkata", district: "Kolkata", sortOrder: 65 },
+
+  // Howrah
+  { name: "Howrah", nameBn: "হাওড়া", zone: "howrah", district: "Howrah", sortOrder: 70 },
+  { name: "Shibpur", nameBn: "শিবপুর", zone: "howrah", district: "Howrah", sortOrder: 71 },
+  { name: "Bally", nameBn: "বালি", zone: "howrah", district: "Howrah", sortOrder: 72 },
+  { name: "Kadamtala", nameBn: "কদমতলা", zone: "howrah", district: "Howrah", sortOrder: 73 },
+  { name: "Golabari", nameBn: "গোলাবাড়ি", zone: "howrah", district: "Howrah", sortOrder: 74 },
+  { name: "Salkia", nameBn: "সালকিয়া", zone: "howrah", district: "Howrah", sortOrder: 75 },
+  { name: "Belur", nameBn: "বেলুড়", zone: "howrah", district: "Howrah", sortOrder: 76 },
+  { name: "Santragachi", nameBn: "সাঁতরাগাছি", zone: "howrah", district: "Howrah", sortOrder: 77 },
+  { name: "Tikiapara", nameBn: "টিকিয়াপাড়া", zone: "howrah", district: "Howrah", sortOrder: 78 },
+  { name: "Liluah", nameBn: "লিলুয়া", zone: "howrah", district: "Howrah", sortOrder: 79 },
+  { name: "Bhattanagar", nameBn: "ভাটানগর", zone: "howrah", district: "Howrah", sortOrder: 80 },
+
+  // Salt Lake and Bidhannagar
+  { name: "Salt Lake Sector I", nameBn: "সল্টলেক সেক্টর ১", zone: "salt_lake", district: "North 24 Parganas", sortOrder: 90 },
+  { name: "Salt Lake Sector II", nameBn: "সল্টলেক সেক্টর ২", zone: "salt_lake", district: "North 24 Parganas", sortOrder: 91 },
+  { name: "Salt Lake Sector III", nameBn: "সল্টলেক সেক্টর ৩", zone: "salt_lake", district: "North 24 Parganas", sortOrder: 92 },
+  { name: "Salt Lake Sector IV", nameBn: "সল্টলেক সেক্টর ৪", zone: "salt_lake", district: "North 24 Parganas", sortOrder: 93 },
+  { name: "Salt Lake Sector V", nameBn: "সল্টলেক সেক্টর ৫", zone: "salt_lake", district: "North 24 Parganas", sortOrder: 94 },
+  { name: "Karunamoyee", nameBn: "করুণাময়ী", zone: "salt_lake", district: "North 24 Parganas", sortOrder: 95 },
+  { name: "Bidhannagar", nameBn: "বিধাননগর", zone: "salt_lake", district: "North 24 Parganas", sortOrder: 96 },
+  { name: "Kestopur", nameBn: "কেষ্টপুর", zone: "salt_lake", district: "North 24 Parganas", sortOrder: 97 },
+  { name: "Baguiati", nameBn: "বাগুইআটি", zone: "salt_lake", district: "North 24 Parganas", sortOrder: 98 },
+  { name: "Dum Dum Park", nameBn: "দমদম পার্ক", zone: "salt_lake", district: "North 24 Parganas", sortOrder: 99 },
+  { name: "Prafulla Kanan", nameBn: "প্রফুল্ল কানন", zone: "salt_lake", district: "North 24 Parganas", sortOrder: 100 },
+
+  // New Town and Rajarhat
+  { name: "New Town Action Area I", nameBn: "নিউ টাউন অ্যাকশন এরিয়া ১", zone: "new_town", district: "North 24 Parganas", sortOrder: 110 },
+  { name: "New Town Action Area II", nameBn: "নিউ টাউন অ্যাকশন এরিয়া ২", zone: "new_town", district: "North 24 Parganas", sortOrder: 111 },
+  { name: "New Town Action Area III", nameBn: "নিউ টাউন অ্যাকশন এরিয়া ৩", zone: "new_town", district: "North 24 Parganas", sortOrder: 112 },
+  { name: "Rajarhat", nameBn: "রাজারহাট", zone: "new_town", district: "North 24 Parganas", sortOrder: 113 },
+  { name: "Gopalpur", nameBn: "গোপালপুর", zone: "new_town", district: "North 24 Parganas", sortOrder: 114 },
+  { name: "Chinar Park", nameBn: "চিনার পার্ক", zone: "new_town", district: "North 24 Parganas", sortOrder: 115 },
+  { name: "Teghoria", nameBn: "তেঘরিয়া", zone: "new_town", district: "North 24 Parganas", sortOrder: 116 },
+  { name: "Mahisbathan", nameBn: "মহিষবাথান", zone: "new_town", district: "North 24 Parganas", sortOrder: 117 },
+
+  // Greater Kolkata periphery
+  { name: "Barrackpore", nameBn: "ব্যারাকপুর", zone: "greater_kolkata", district: "North 24 Parganas", sortOrder: 130 },
+  { name: "Barasat", nameBn: "বারাসাত", zone: "greater_kolkata", district: "North 24 Parganas", sortOrder: 131 },
+  { name: "Madhyamgram", nameBn: "মধ্যমগ্রাম", zone: "greater_kolkata", district: "North 24 Parganas", sortOrder: 132 },
+  { name: "Panihati", nameBn: "পানিহাটি", zone: "greater_kolkata", district: "North 24 Parganas", sortOrder: 133 },
+  { name: "Sodepur", nameBn: "সোদপুর", zone: "greater_kolkata", district: "North 24 Parganas", sortOrder: 134 },
+  { name: "Khardah", nameBn: "খড়দহ", zone: "greater_kolkata", district: "North 24 Parganas", sortOrder: 135 },
+  { name: "Agarpara", nameBn: "আগরপাড়া", zone: "greater_kolkata", district: "North 24 Parganas", sortOrder: 136 },
+  { name: "Baranagar", nameBn: "বরানগর", zone: "greater_kolkata", district: "North 24 Parganas", sortOrder: 137 },
+  { name: "Kamarhati", nameBn: "কামারহাটি", zone: "greater_kolkata", district: "North 24 Parganas", sortOrder: 138 },
+  { name: "Dakshineswar", nameBn: "দক্ষিণেশ্বর", zone: "greater_kolkata", district: "North 24 Parganas", sortOrder: 139 },
+  { name: "Naihati", nameBn: "নৈহাটি", zone: "greater_kolkata", district: "North 24 Parganas", sortOrder: 140 },
+  { name: "Halisahar", nameBn: "হালিশহর", zone: "greater_kolkata", district: "North 24 Parganas", sortOrder: 141 },
+  { name: "Kanchrapara", nameBn: "কাঁচরাপাড়া", zone: "greater_kolkata", district: "North 24 Parganas", sortOrder: 142 },
+  { name: "Maheshtala", nameBn: "মহেশতলা", zone: "greater_kolkata", district: "South 24 Parganas", sortOrder: 143 },
+  { name: "Budge Budge", nameBn: "বজবজ", zone: "greater_kolkata", district: "South 24 Parganas", sortOrder: 144 },
+  { name: "Amtala", nameBn: "আমতলা", zone: "greater_kolkata", district: "South 24 Parganas", sortOrder: 145 },
+  { name: "Batanagar", nameBn: "বাটানগর", zone: "greater_kolkata", district: "South 24 Parganas", sortOrder: 146 },
+  { name: "Bongaon", nameBn: "বনগাঁ", zone: "greater_kolkata", district: "North 24 Parganas", sortOrder: 147 },
+  { name: "Basirhat", nameBn: "বসিরহাট", zone: "greater_kolkata", district: "North 24 Parganas", sortOrder: 148 },
+  { name: "Diamond Harbour", nameBn: "ডায়মন্ড হারবার", zone: "greater_kolkata", district: "South 24 Parganas", sortOrder: 149 },
+];
