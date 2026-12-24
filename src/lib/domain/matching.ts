@@ -23,6 +23,7 @@ export type MatchPreferences = {
   settlementRequired: boolean;
   dietPreferences: Diet[];
   communityPreferences: string[];
+  castePreferences: string[];
 };
 
 export type MatchProfile = {
@@ -41,6 +42,7 @@ export type MatchProfile = {
   qualification: EducationLevel | null;
   occupation: string | null;
   community: string | null;
+  caste: string | null;
   diet: Diet | null;
   smoking: Habit | null;
   drinking: Habit | null;
@@ -102,15 +104,22 @@ function educationMatches(profile: MatchProfile, prefs: MatchPreferences): boole
   return profile.qualification !== null && prefs.educationLevels.includes(profile.qualification);
 }
 
+function casteMatches(candidate: MatchProfile, prefs: MatchPreferences): boolean {
+  if (prefs.castePreferences.length === 0 || prefs.castePreferences.includes("any")) return true;
+  if (!candidate.caste) return false;
+  return prefs.castePreferences.includes(candidate.caste);
+}
+
 function lifestyleMatches(viewer: MatchProfile, candidate: MatchProfile): boolean {
   const dietMatch =
     viewer.preferences.dietPreferences.length === 0 ||
     (candidate.diet !== null && viewer.preferences.dietPreferences.includes(candidate.diet));
+  const casteMatch = casteMatches(candidate, viewer.preferences);
   const smokeMatch =
     viewer.smoking === null || candidate.smoking === null || viewer.smoking === candidate.smoking;
   const drinkMatch =
     viewer.drinking === null || candidate.drinking === null || viewer.drinking === candidate.drinking;
-  return dietMatch && smokeMatch && drinkMatch;
+  return dietMatch && casteMatch && smokeMatch && drinkMatch;
 }
 
 function areaOverlap(viewer: MatchProfile, candidate: MatchProfile): boolean {

@@ -108,8 +108,8 @@ export async function POST(request: Request, context: RouteContext) {
     if (existing[0]) {
       return NextResponse.json({ error: "contact_already_shared" }, { status: 409 });
     }
-    if (!isValidIndianMobile(viewer.user.phone)) {
-      return NextResponse.json({ error: "invalid" }, { status: 400 });
+    if (!viewer.user.phone || !isValidIndianMobile(viewer.user.phone)) {
+      return NextResponse.json({ error: "phone_required" }, { status: 400 });
     }
     const phone = normalizedPhone(viewer.user.phone);
     body = `+91 ${phone.slice(0, 5)} ${phone.slice(5)}`;

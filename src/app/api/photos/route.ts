@@ -5,6 +5,7 @@ import { getDb } from "@/db";
 import { mediaObjects, profilePhotos } from "@/db/schema";
 import { getViewer } from "@/lib/data/access";
 import { MAX_PHOTOS_PER_PROFILE, PHOTO_MAX_BYTES } from "@/lib/domain/constants";
+import { analyzePhoto } from "@/lib/photo-analysis";
 
 export const runtime = "nodejs";
 
@@ -80,6 +81,8 @@ export async function POST(request: Request) {
     })
     .returning({ id: mediaObjects.id });
 
+  const analysis = await analyzePhoto(bytes, mime);
+
   const [photo] = await db
     .insert(profilePhotos)
     .values({
@@ -88,6 +91,14 @@ export async function POST(request: Request) {
       status: "pending",
       isPrimary: false,
       sortOrder: currentCount,
+      analysisStatus: analysis.status,
+      analysisProvider: analysis.provider,
+      analysisFlags: analysis.flags,
+      faceCount: analysis.faceCount,
+      nsfwScore: analysis.nsfwScore,
+      analysisSummary: analysis.summary,
+      analysisMeta: analysis.meta,
+      analyzedAt: new Date(),
     })
     .returning({ id: profilePhotos.id, status: profilePhotos.status });
 

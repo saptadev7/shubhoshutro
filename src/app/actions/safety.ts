@@ -22,11 +22,11 @@ export async function submitSupportTicketAction(
   });
   if (!parsed.success) return actionError("invalid");
 
-  const contact = parsed.data.contact || user.phone;
+  const contact = parsed.data.contact || user.phone || user.email || "";
   const db = await getDb();
   await db.insert(supportTickets).values({
     userId: user.id,
-    name: user.phone,
+    name: user.phone || user.email || "Member",
     contact,
     category: parsed.data.category,
     subject: parsed.data.subject,

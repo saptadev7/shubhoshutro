@@ -8,6 +8,7 @@ import {
   jsonb,
   pgTable,
   primaryKey,
+  real,
   text,
   timestamp,
   uniqueIndex,
@@ -59,8 +60,12 @@ export const users = pgTable(
   "users",
   {
     id: id(),
-    phone: text("phone").notNull(),
+    phone: text("phone"),
     phoneVerifiedAt: timestamp("phone_verified_at", { withTimezone: true }),
+    email: text("email"),
+    emailVerifiedAt: timestamp("email_verified_at", { withTimezone: true }),
+    googleId: text("google_id"),
+    avatarUrl: text("avatar_url"),
     role: text("role").$type<UserRole>().default("member").notNull(),
     status: text("status").$type<UserStatus>().default("active").notNull(),
     locale: text("locale").$type<Locale>().default("bn").notNull(),
@@ -68,7 +73,12 @@ export const users = pgTable(
     createdAt: createdAt(),
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
   },
-  (t) => [uniqueIndex("users_phone_unique").on(t.phone), index("users_role_idx").on(t.role)],
+  (t) => [
+    uniqueIndex("users_phone_unique").on(t.phone),
+    uniqueIndex("users_email_unique").on(t.email),
+    uniqueIndex("users_google_id_unique").on(t.googleId),
+    index("users_role_idx").on(t.role),
+  ],
 );
 
 export const sessions = pgTable(
@@ -137,12 +147,18 @@ export const profiles = pgTable(
     religion: text("religion").default("Hindu").notNull(),
     community: text("community"),
     subCommunity: text("sub_community"),
+    caste: text("caste"),
     about: text("about").default("").notNull(),
     livesInKolkata: boolean("lives_in_kolkata").default(false).notNull(),
     currentLocalityId: text("current_locality_id").references(() => locations.id, {
       onDelete: "set null",
     }),
     currentCity: text("current_city").default("Kolkata").notNull(),
+    addressLine: text("address_line"),
+    addressLandmark: text("address_landmark"),
+    addressPincode: text("address_pincode"),
+    locationLat: real("location_lat"),
+    locationLng: real("location_lng"),
     willingToSettleInKolkata: boolean("willing_to_settle_in_kolkata").default(false).notNull(),
     settlementTimeline: text("settlement_timeline")
       .$type<SettlementTimeline>()
@@ -207,6 +223,7 @@ export const profilePreferences = pgTable("profile_preferences", {
   settlementRequired: boolean("settlement_required").default(true).notNull(),
   dietPreferences: jsonb("diet_preferences").$type<Diet[]>().default([]).notNull(),
   communityPreferences: jsonb("community_preferences").$type<string[]>().default([]).notNull(),
+  castePreferences: jsonb("caste_preferences").$type<string[]>().default([]).notNull(),
   familyExpectations: text("family_expectations").default("").notNull(),
   otherExpectations: text("other_expectations").default("").notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
@@ -245,6 +262,14 @@ export const profilePhotos = pgTable(
       onDelete: "set null",
     }),
     reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+    analysisStatus: text("analysis_status").$type<"pending" | "passed" | "flagged" | "failed" | "skipped">().default("pending").notNull(),
+    analysisProvider: text("analysis_provider"),
+    analysisFlags: jsonb("analysis_flags").$type<string[]>().default([]).notNull(),
+    faceCount: integer("face_count"),
+    nsfwScore: real("nsfw_score"),
+    analysisSummary: text("analysis_summary"),
+    analysisMeta: jsonb("analysis_meta").$type<Record<string, unknown>>(),
+    analyzedAt: timestamp("analyzed_at", { withTimezone: true }),
     createdAt: createdAt(),
   },
   (t) => [

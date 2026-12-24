@@ -9,6 +9,7 @@ import { Logo } from "@/components/brand/logo";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { LoginForm } from "@/components/auth/login-form";
 import { getSessionUser, isDemoMode } from "@/lib/auth";
+import { isGoogleAuthConfigured } from "@/lib/google-auth";
 import { getI18n } from "@/lib/i18n";
 
 export const metadata: Metadata = {
@@ -22,6 +23,7 @@ export default async function LoginPage() {
   const { locale, t } = await getI18n();
   const isBn = locale === "bn";
   const demoMode = isDemoMode();
+  const googleEnabled = isGoogleAuthConfigured();
   const demoPhones = { member: false, male: false, admin: false };
   if (demoMode) {
     const db = await getDb();
@@ -43,7 +45,7 @@ export default async function LoginPage() {
           <LanguageSwitcher />
         </div>
         <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center py-10">
-          <LoginForm demoMode={demoMode} demoPhones={demoPhones} />
+          <LoginForm demoMode={demoMode} demoPhones={demoPhones} googleEnabled={googleEnabled} />
           <Link href="/" className="mt-8 inline-flex items-center gap-1.5 text-xs font-medium text-muted hover:text-ink">
             <ArrowLeft className="size-3.5" aria-hidden />
             {t.auth.backHome}

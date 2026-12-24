@@ -41,6 +41,7 @@ export const defaultPreferences = (profileId: string): PrefRow => ({
   preferredAreaIds: [],
   settlementRequired: true,
   dietPreferences: [],
+  castePreferences: [],
   communityPreferences: [],
   familyExpectations: "",
   otherExpectations: "",
@@ -127,6 +128,7 @@ export function toMatchPreferences(prefs: PrefRow): MatchPreferences {
     preferredAreaIds: prefs.preferredAreaIds,
     settlementRequired: prefs.settlementRequired,
     dietPreferences: prefs.dietPreferences,
+    castePreferences: prefs.castePreferences ?? [],
     communityPreferences: prefs.communityPreferences,
   };
 }
@@ -152,6 +154,7 @@ export function toMatchProfile(
     qualification: profile.qualification,
     occupation: profile.occupation,
     community: profile.community,
+    caste: profile.caste ?? null,
     diet: profile.diet,
     smoking: profile.smoking,
     drinking: profile.drinking,
@@ -302,7 +305,7 @@ export async function decorateRankedCandidates(
 
 export type ManagedProfile = {
   profile: ProfileRow;
-  owner: { id: string; displayName: string; phone: string };
+  owner: { id: string; displayName: string; phone: string | null };
   permissions: ManagerPermission[];
 };
 

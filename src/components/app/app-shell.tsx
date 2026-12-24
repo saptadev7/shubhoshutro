@@ -105,7 +105,7 @@ export function AppShell({
 }: {
   children: ReactNode;
   viewer: ShellViewer;
-  phone: string;
+  phone: string | null;
   isStaff: boolean;
   counts: { interests: number; notifications: number; chats: number };
 }) {

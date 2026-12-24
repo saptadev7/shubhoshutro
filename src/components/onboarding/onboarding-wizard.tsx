@@ -39,6 +39,8 @@ import {
   KOLKATA_ZONES,
   MARITAL_STATUSES,
   SETTLEMENT_TIMELINES,
+  CASTES,
+  CASTE_PREFERENCES,
   type KolkataZone,
 } from "@/lib/domain/constants";
 import { cn } from "@/lib/utils";
@@ -56,6 +58,7 @@ type InitialPreferences = {
   settlementRequired: boolean;
   dietPreferences: import("@/lib/domain/constants").Diet[];
   communityPreferences: string[];
+  castePreferences: string[];
   familyExpectations: string;
   otherExpectations: string;
 };
@@ -68,7 +71,13 @@ type InitialProfile = {
   heightCm: number | null;
   maritalStatus: import("@/lib/domain/constants").MaritalStatus;
   community: string;
+  caste: string | null;
   about: string;
+  addressLine: string;
+  addressLandmark: string;
+  addressPincode: string;
+  locationLat?: number | null;
+  locationLng?: number | null;
   livesInKolkata: boolean;
   currentLocalityId: string;
   currentCity: string;
@@ -121,6 +130,10 @@ function emptyPayload(): InitialProfile {
     community: "",
     about: "",
     livesInKolkata: true,
+    caste: null,
+    addressLine: "",
+    addressLandmark: "",
+    addressPincode: "",
     currentLocalityId: "",
     currentCity: "Kolkata",
     willingToSettleInKolkata: true,
@@ -158,6 +171,7 @@ function emptyPayload(): InitialProfile {
       settlementRequired: true,
       dietPreferences: [],
       communityPreferences: [],
+      castePreferences: [],
       familyExpectations: "",
       otherExpectations: "",
     },
@@ -260,15 +274,38 @@ export function OnboardingWizard({
     setInterestDraft("");
   };
 
-  const normalizePayload = (): ProfilePayload => ({
-    ...payload,
-    heightCm: payload.heightCm || null,
-    currentLocalityId: payload.currentLocalityId || null,
-    fullName: payload.fullName ?? "",
-    currentCity: payload.currentCity ?? "",
-    workLocation: payload.workLocation ?? "",
-    interests: payload.interests.map((value) => value.slice(0, 40)),
-  });
+  const normalizePayload = (): ProfilePayload => {
+    let caste: import("@/lib/domain/constants").Caste | null = null;
+    if (payload.caste && payload.caste.trim()) {
+      const validCastes = [
+        "brahmin",
+        "kayastha",
+        "baidya",
+        "mahishya",
+        "sadgop",
+        "tanti",
+        "namoshudra",
+        "other_hindu_bengali",
+        "inter_caste",
+        "prefer_not_to_say",
+      ];
+      if (validCastes.includes(payload.caste)) {
+        caste = payload.caste as import("@/lib/domain/constants").Caste;
+      } else if (payload.caste === "prefer_not_to_say") {
+        caste = "prefer_not_to_say";
+      }
+    }
+    return {
+      ...payload,
+      heightCm: payload.heightCm || null,
+      currentLocalityId: payload.currentLocalityId || null,
+      fullName: payload.fullName ?? "",
+      currentCity: payload.currentCity ?? "",
+      workLocation: payload.workLocation ?? "",
+      caste,
+      interests: payload.interests.map((value) => value.slice(0, 40)),
+    };
+  };
 
   const persist = async (mode: "draft" | "submit") => {
     if (mode === "submit") {
@@ -489,6 +526,34 @@ export function OnboardingWizard({
                       />
                     </Field>
                   )}
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <Field label={t.fields.addressLine} htmlFor="addressLine" optionalLabel={t.common.optional} hint={t.fields.addressLineHint}>
+                      <Input
+                        id="addressLine"
+                        value={payload.addressLine ?? ""}
+                        onChange={(event) => update("addressLine", event.target.value)}
+                        maxLength={180}
+                      />
+                    </Field>
+                    <Field label={t.fields.addressLandmark} htmlFor="addressLandmark" optionalLabel={t.common.optional}>
+                      <Input
+                        id="addressLandmark"
+                        value={payload.addressLandmark ?? ""}
+                        onChange={(event) => update("addressLandmark", event.target.value)}
+                        maxLength={120}
+                      />
+                    </Field>
+                    <Field label={t.fields.addressPincode} htmlFor="addressPincode" optionalLabel={t.common.optional}>
+                      <Input
+                        id="addressPincode"
+                        inputMode="numeric"
+                        value={payload.addressPincode ?? ""}
+                        onChange={(event) => update("addressPincode", event.target.value)}
+                        placeholder="700001"
+                        maxLength={6}
+                      />
+                    </Field>
+                  </div>
                 </FormSection>
 
                 <FormSection title={isBn ? "বিয়ের পরে কলকাতায় বসবাসের পরিকল্পনা" : "Your plan after marriage"}>
@@ -637,6 +702,18 @@ export function OnboardingWizard({
                       placeholder={isBn ? "যেমন: কায়স্থ, ব্রাহ্মণ, বণিক" : "e.g. Kayastha, Brahmin, Banik"}
                       maxLength={60}
                     />
+                  </Field>
+                  <Field label={t.fields.caste} htmlFor="caste" optionalLabel={t.common.optional} hint={t.fields.casteHint}>
+                    <Select
+                      id="caste"
+                      value={payload.caste ?? ""}
+                      onChange={(event) => update("caste", event.target.value || null)}
+                    >
+                      <option value="">{isBn ? "নির্বাচন করুন" : "Select"}</option>
+                      {CASTES.map((value) => (
+                        <option key={value} value={value}>{t.enums.caste[value]}</option>
+                      ))}
+                    </Select>
                   </Field>
                   <Field label={isBn ? "মাতৃভাষা" : "Mother tongue"}>
                     <Input value={isBn ? "বাংলা" : "Bengali"} disabled readOnly />
@@ -1038,6 +1115,28 @@ export function OnboardingWizard({
                     />
                   </Field>
                 </div>
+                <FormSection title={t.fields.castePreferences} description={t.fields.castePreferencesHint}>
+                  <div className="flex flex-wrap gap-2">
+                    {CASTE_PREFERENCES.map((value) => {
+                      const checked = payload.preferences.castePreferences.includes(value);
+                      return (
+                        <Checkbox
+                          key={value}
+                          label={t.enums.castePref[value]}
+                          checked={checked}
+                          onChange={() =>
+                            updatePref(
+                              "castePreferences",
+                              checked
+                                ? payload.preferences.castePreferences.filter((item) => item !== value)
+                                : [...payload.preferences.castePreferences, value],
+                            )
+                          }
+                        />
+                      );
+                    })}
+                  </div>
+                </FormSection>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <Field label={t.fields.familyExpectations} htmlFor="familyExpectations" optionalLabel={t.common.optional}>
                     <Textarea id="familyExpectations" rows={3} value={payload.preferences.familyExpectations} onChange={(event) => updatePref("familyExpectations", event.target.value)} maxLength={800} />

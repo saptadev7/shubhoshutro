@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { ArrowRight, KeyRound, Loader2, ShieldCheck, Smartphone } from "lucide-react";
 import { toast } from "sonner";
@@ -17,19 +17,28 @@ type Step = "phone" | "otp";
 export function LoginForm({
   demoMode,
   demoPhones,
+  googleEnabled = false,
 }: {
   demoMode: boolean;
   demoPhones: { member: boolean; male: boolean; admin: boolean };
+  googleEnabled?: boolean;
 }) {
   const { t, locale } = useI18n();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const isBn = locale === "bn";
   const [step, setStep] = useState<Step>("phone");
   const [phone, setPhone] = useState("");
   const [sentPhone, setSentPhone] = useState("");
   const [devCode, setDevCode] = useState<string | null>(null);
   const [otp, setOtp] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const urlError = searchParams.get("error");
+  const [error, setError] = useState<string | null>(
+    urlError === "google_not_configured" ? (isBn ? "Google লগইন এখন কনফিগার করা নেই।" : "Google sign-in is not configured yet.")
+    : urlError === "google_failed" || urlError === "google_invalid_state" ? (isBn ? "Google লগইন ব্যর্থ হয়েছে। আবার চেষ্টা করুন।" : "Google sign-in failed. Please try again.")
+    : urlError === "account_blocked" ? (isBn ? "এই অ্যাকাউন্টটি সক্রিয় নয়।" : "This account is not active.")
+    : null
+  );
   const [pending, startTransition] = useTransition();
 
   const errorText = (code: string) => {
@@ -184,6 +193,32 @@ export function LoginForm({
               {t.auth.privacy}
             </Link>
           </p>
+
+      {googleEnabled ? (
+        <div className="mt-5">
+          <div className="relative my-4">
+            <div className="absolute inset-0 flex items-center"><span className="w-full border-t border-line" /></div>
+            <div className="relative flex justify-center text-[11px] font-semibold uppercase tracking-[0.14em]">
+              <span className="bg-shankha px-3 text-muted">{isBn ? "অথবা" : "or"}</span>
+            </div>
+          </div>
+          <a
+            href="/api/auth/google"
+            className="inline-flex h-11 w-full items-center justify-center gap-2.5 rounded-full border border-line bg-white px-5 text-sm font-semibold text-ink transition hover:border-line-strong hover:bg-paper"
+          >
+            <svg viewBox="0 0 24 24" className="size-4" aria-hidden="true">
+              <path fill="#4285F4" d="M21.8 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.5c-.2 1.3-1 2.4-2.1 3.1v2.6h3.4c2-1.8 3.1-4.5 3.1-7.5Z"/>
+              <path fill="#34A853" d="M12 22c2.8 0 5.1-.9 6.8-2.5l-3.4-2.6c-.9.6-2.1 1-3.4 1-2.6 0-4.9-1.8-5.7-4.2H2.8v2.7C4.5 19.8 8 22 12 22Z"/>
+              <path fill="#FBBC05" d="M6.3 13.7A6 6 0 0 1 6 12c0-.6.1-1.2.3-1.7V7.6H2.8A10 10 0 0 0 1.7 12c0 1.6.4 3.1 1.1 4.4l3.5-2.7Z"/>
+              <path fill="#EA4335" d="M12 5.9c1.5 0 2.9.5 4 1.6l3-3C17.1 2.9 14.8 2 12 2 8 2 4.5 4.2 2.8 7.6l3.5 2.7c.8-2.4 3.1-4.4 5.7-4.4Z"/>
+            </svg>
+            {isBn ? "Google দিয়ে চালিয়ে যান" : "Continue with Google"}
+          </a>
+          <p className="mt-2 text-[11px] leading-relaxed text-muted">
+            {isBn ? "Google লগইনের পর প্রোফাইল তৈরি/সম্পূর্ণ করুন। ফোন নম্বর পরে সেটিংসে যোগ করা যাবে।" : "After Google sign-in, complete your profile. You can add a phone number later in settings."}
+          </p>
+        </div>
+      ) : null}
         </form>
       ) : (
         <form

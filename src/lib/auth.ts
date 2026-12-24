@@ -19,8 +19,10 @@ const OTP_MAX_ATTEMPTS = 5;
 
 export type SessionUser = {
   id: string;
-  phone: string;
+  phone: string | null;
   phoneVerifiedAt: Date | null;
+  email: string | null;
+  googleId: string | null;
   role: UserRole;
   status: UserStatus;
   locale: Locale;
@@ -109,6 +111,8 @@ export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
       id: users.id,
       phone: users.phone,
       phoneVerifiedAt: users.phoneVerifiedAt,
+      email: users.email,
+      googleId: users.googleId,
       role: users.role,
       status: users.status,
       locale: users.locale,
@@ -128,6 +132,8 @@ export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
     id: row.id,
     phone: row.phone,
     phoneVerifiedAt: row.phoneVerifiedAt,
+    email: row.email,
+    googleId: row.googleId,
     role: row.role,
     status: row.status,
     locale: row.locale,
@@ -254,6 +260,8 @@ export async function verifyOtp(rawPhone: string, rawCode: string): Promise<OtpV
       id: user.id,
       phone: user.phone,
       phoneVerifiedAt: now,
+      email: user.email ?? null,
+      googleId: user.googleId ?? null,
       role: user.role,
       status: user.status,
       locale: user.locale,

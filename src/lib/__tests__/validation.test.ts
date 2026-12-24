@@ -38,6 +38,7 @@ describe("preferencesSchema", () => {
     settlementRequired: true,
     dietPreferences: [],
     communityPreferences: [],
+    castePreferences: [],
     familyExpectations: "",
     otherExpectations: "",
   };
@@ -172,6 +173,7 @@ describe("profilePayloadSchema + validateProfileForReview", () => {
         settlementRequired: true,
         dietPreferences: [],
         communityPreferences: [],
+        castePreferences: [],
         familyExpectations: "",
         otherExpectations: "",
       },

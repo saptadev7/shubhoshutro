@@ -13,6 +13,8 @@ import {
   SETTLEMENT_TIMELINES,
   TICKET_CATEGORIES,
   REPORT_CATEGORIES,
+  CASTES,
+  CASTE_PREFERENCES,
   isOneOf,
 } from "@/lib/domain/constants";
 import { calculateAge, minLegalAge, normalizedPhone, isValidIndianMobile } from "@/lib/format";
@@ -55,6 +57,7 @@ export const preferencesSchema = z
     settlementRequired: z.boolean(),
     dietPreferences: z.array(z.enum(DIETS)).max(10),
     communityPreferences: z.array(z.string().trim().min(1).max(60)).max(20),
+    castePreferences: z.array(z.enum(CASTE_PREFERENCES as unknown as [string, ...string[]])).max(20).default([]),
     familyExpectations: z.string().trim().max(800).default(""),
     otherExpectations: z.string().trim().max(800).default(""),
   })
@@ -81,10 +84,16 @@ export const profilePayloadSchema = z.object({
   heightCm: optionalInt(100, 250),
   maritalStatus: z.enum(MARITAL_STATUSES),
   community: optionalText(60),
+  caste: z.enum(CASTES).nullish().transform((v) => v ?? null),
   about: z.string().max(2000).nullish().transform((value) => (value ?? "").trim()),
   livesInKolkata: z.boolean(),
   currentLocalityId: optionalText(64),
   currentCity: optionalText(80),
+  addressLine: optionalText(180),
+  addressLandmark: optionalText(120),
+  addressPincode: z.string().trim().regex(/^$|^\d{6}$/).nullish().transform((v)=>{const t=(v??"").trim(); return t||null;}),
+  locationLat: z.coerce.number().min(-90).max(90).nullish().transform((v)=>v ?? null),
+  locationLng: z.coerce.number().min(-180).max(180).nullish().transform((v)=>v ?? null),
   willingToSettleInKolkata: z.boolean(),
   settlementTimeline: z.enum(SETTLEMENT_TIMELINES),
   settlementAreaIds: z.array(z.string().min(1)).max(250),

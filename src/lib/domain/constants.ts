@@ -177,6 +177,23 @@ export const INCOME_RANGES = [
 ] as const;
 export type IncomeRange = (typeof INCOME_RANGES)[number];
 
+export const CASTES = [
+  "brahmin",
+  "kayastha",
+  "baidya",
+  "mahishya",
+  "sadgop",
+  "tanti",
+  "namoshudra",
+  "other_hindu_bengali",
+  "inter_caste",
+  "prefer_not_to_say",
+] as const;
+export type Caste = (typeof CASTES)[number];
+
+export const CASTE_PREFERENCES = ["any", ...CASTES] as const;
+export type CastePreference = (typeof CASTE_PREFERENCES)[number];
+
 export const INTEREST_NOTE_MAX = 300;
 export const MESSAGE_MAX = 1000;
 export const PHOTO_MAX_BYTES = 5 * 1024 * 1024;

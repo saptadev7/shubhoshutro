@@ -104,11 +104,24 @@ export default async function AdminPhotosPage() {
                     >
                       {displayName}
                     </Link>
-                    <p className="mt-0.5 font-mono text-[11px] text-muted">+91 {phone}</p>
+                    <p className="mt-0.5 font-mono text-[11px] text-muted">{phone ? `+91 ${phone}` : "—"}</p>
                   </div>
                   <span className="shrink-0 text-[11px] text-muted">
                     {formatRelativeTime(photo.createdAt, locale)}
                   </span>
+                </div>
+
+                <div className="rounded-xl border border-line bg-paper/70 px-3 py-2 text-[11px] text-muted">
+                  <p className="font-semibold text-ink">
+                    {isBn ? "AI যাচাই" : "AI check"}: {photo.analysisStatus} {photo.analysisProvider ? `(${photo.analysisProvider})` : ""}
+                  </p>
+                  <p className="mt-0.5">
+                    {isBn ? "মুখ" : "Faces"}: {photo.faceCount ?? "—"} · {isBn ? "NSFW স্কোর" : "NSFW score"}: {typeof photo.nsfwScore === "number" ? photo.nsfwScore.toFixed(2) : "—"}
+                  </p>
+                  {photo.analysisSummary ? <p className="mt-1 leading-relaxed">{photo.analysisSummary}</p> : null}
+                  {Array.isArray(photo.analysisFlags) && photo.analysisFlags.length > 0 ? (
+                    <p className="mt-1 text-sindoor">{(photo.analysisFlags as string[]).join(", ")}</p>
+                  ) : null}
                 </div>
 
                 <div className="grid grid-cols-2 gap-2">

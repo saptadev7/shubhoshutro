@@ -25,6 +25,7 @@ function prefs(overrides: Partial<MatchPreferences> = {}): MatchPreferences {
     settlementRequired: false,
     dietPreferences: [],
     communityPreferences: [],
+    castePreferences: [],
     ...overrides,
   };
 }
@@ -46,6 +47,7 @@ function profile(overrides: Partial<MatchProfile> = {}): MatchProfile {
     qualification: "master",
     occupation: "Software engineer",
     community: "Kayastha",
+    caste: "kayastha",
     diet: "non_vegetarian",
     smoking: "never",
     drinking: "never",
