@@ -365,7 +365,11 @@ export default async function SearchPage({
 
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm font-semibold text-ink">
-              {t.search.resultsLabel.replace("{count}", String(total))}
+              {total === 1
+                ? isBn
+                  ? "১টি প্রোফাইল পাওয়া গেছে"
+                  : "1 profile found"
+                : t.search.resultsLabel.replace("{count}", String(total))}
             </p>
             {total > 0 ? (
               <p className="text-xs text-muted">

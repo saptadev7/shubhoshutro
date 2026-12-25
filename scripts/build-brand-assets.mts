@@ -67,42 +67,47 @@ writeFileSync(path.join(brandDir, "wordmark-mustard.svg"), wordmark("#FFC400"));
 writeFileSync(path.join(brandDir, "wordmark-red.svg"), wordmark("#C8102E"));
 
 // ---------------------------------------------------------------------------
-// Temporary mark: a "sutro" (thread) knot. Two interlocking rounded loops with
-// a sindoor-red binding dot. To be replaced by the final গাঁটছড়া symbol.
+// Canonical গাঁটছড়া knot mark: read the optimized Sindoor-red emblem path
+// from public/icons/mark.svg (or scripts/gathbandhan-knot.svg fallback).
 // ---------------------------------------------------------------------------
-const markInner = `
-  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
-    <rect x="122" y="122" width="268" height="268" rx="92" transform="rotate(45 256 256)" stroke="#FFC400" stroke-width="46"/>
-    <rect x="122" y="122" width="268" height="268" rx="92" transform="rotate(-45 256 256)" stroke="#FFFDF5" stroke-width="46"/>
-  </g>
-  <circle cx="256" cy="256" r="38" fill="#080808"/>
-  <circle cx="256" cy="256" r="24" fill="#C8102E"/>
-`;
+const knotSourcePath = [
+  path.join(iconDir, "mark.svg"),
+  path.join(root, "scripts", "gathbandhan-knot.svg"),
+].find((candidate) => existsSync(candidate));
+
+if (!knotSourcePath) {
+  throw new Error("Knot SVG source not found at public/icons/mark.svg or scripts/gathbandhan-knot.svg.");
+}
+
+const knotRaw = readFileSync(knotSourcePath, "utf8");
+const knotPathMatch = knotRaw.match(/<path\b[^>]*\bd="([^"]+)"/);
+if (!knotPathMatch) {
+  throw new Error(`Could not extract <path d="..."> from ${knotSourcePath}`);
+}
+const knotPathD = knotPathMatch[1];
+
+// Source viewBox is 2440x1772; scale cleanly into a 512x512 square canvas.
+const knotInner512 = (scaleFactor: number) => {
+  const s = (512 * scaleFactor) / 2440;
+  const tx = (512 - 2440 * s) / 2;
+  const ty = (512 - 1772 * s) / 2;
+  return `<g transform="translate(${tx.toFixed(2)} ${ty.toFixed(2)}) scale(${s.toFixed(5)})">
+    <path d="${knotPathD}" fill="#C8102E" fill-rule="evenodd"/>
+  </g>`;
+};
 
 const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="শুভসূত্র">
-  <rect width="512" height="512" rx="112" fill="#080808"/>
-  ${markInner}
-</svg>`;
-
-const markSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="শুভসূত্র">
-  <circle cx="256" cy="256" r="252" fill="#080808"/>
-  ${markInner}
+  <rect width="512" height="512" rx="112" fill="#FFFDF5"/>
+  <rect x="6" y="6" width="500" height="500" rx="106" fill="none" stroke="#E8DFC8" stroke-width="12"/>
+  ${knotInner512(0.76)}
 </svg>`;
 
 const maskableSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="শুভসূত্র">
-  <rect width="512" height="512" fill="#080808"/>
-  <g transform="translate(256 256) scale(0.66) translate(-256 -256)">
-    <g fill="none" stroke-linecap="round" stroke-linejoin="round">
-      <rect x="122" y="122" width="268" height="268" rx="92" transform="rotate(45 256 256)" stroke="#FFC400" stroke-width="46"/>
-      <rect x="122" y="122" width="268" height="268" rx="92" transform="rotate(-45 256 256)" stroke="#FFFDF5" stroke-width="46"/>
-    </g>
-    <circle cx="256" cy="256" r="38" fill="#080808"/>
-    <circle cx="256" cy="256" r="24" fill="#C8102E"/>
-  </g>
+  <rect width="512" height="512" fill="#FFFDF5"/>
+  ${knotInner512(0.6)}
 </svg>`;
 
 writeFileSync(path.join(iconDir, "icon.svg"), iconSvg);
-writeFileSync(path.join(iconDir, "mark.svg"), markSvg);
 writeFileSync(path.join(iconDir, "maskable.svg"), maskableSvg);
 
 const png = (svg: string, size: number) =>
@@ -127,11 +132,8 @@ writeFileSync(path.join(root, "src", "app", "icon.png"), iconBuffers[5]);
 const ogSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
   <rect width="1200" height="630" fill="#FFFDF5"/>
   <rect x="0" y="0" width="18" height="630" fill="#FFC400"/>
-  <g transform="translate(80 84) scale(0.21)">
-    <rect x="122" y="122" width="268" height="268" rx="92" transform="rotate(45 256 256)" fill="none" stroke="#080808" stroke-width="46"/>
-    <rect x="122" y="122" width="268" height="268" rx="92" transform="rotate(-45 256 256)" fill="none" stroke="#FFC400" stroke-width="46"/>
-    <circle cx="256" cy="256" r="38" fill="#FFFDF5"/>
-    <circle cx="256" cy="256" r="24" fill="#C8102E"/>
+  <g transform="translate(80 76) scale(0.068)">
+    <path d="${knotPathD}" fill="#C8102E" fill-rule="evenodd"/>
   </g>
   <text x="80" y="330" font-family="Georgia, 'Noto Serif Bengali', serif" font-size="76" font-weight="700" fill="#080808">দুই জীবন। এক শহর।</text>
   <text x="80" y="424" font-family="Georgia, 'Noto Serif Bengali', serif" font-size="76" font-weight="700" fill="#080808">একই ভবিষ্যৎ।</text>

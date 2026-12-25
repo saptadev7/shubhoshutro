@@ -7,6 +7,7 @@ import type {
   MaritalStatus,
   ProfileStatus,
   ProfileVisibility,
+  SettlementIntention,
   SettlementTimeline,
 } from "./constants";
 import { calculateAge, minLegalAge } from "../format";
@@ -35,6 +36,7 @@ export type MatchProfile = {
   visibility: ProfileVisibility;
   livesInKolkata: boolean;
   willingToSettleInKolkata: boolean;
+  settlementIntention?: SettlementIntention;
   settlementTimeline: SettlementTimeline;
   zone: KolkataZone | null;
   currentLocalityId: string | null;
@@ -75,6 +77,10 @@ export const MATCH_WEIGHTS = {
 } as const;
 
 export function hasKolkataPlan(profile: MatchProfile): boolean {
+  if (profile.settlementIntention === "no_elsewhere") return false;
+  if (profile.settlementIntention === "yes_definitely" || profile.settlementIntention === "open_to_settling") {
+    return true;
+  }
   return profile.livesInKolkata || profile.willingToSettleInKolkata;
 }
 

@@ -1010,7 +1010,18 @@ const PEOPLE: ProfileSeed[] = [
   },
 ];
 
+function assertDevDatabase() {
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("db:seed is for development only (refusing to run with NODE_ENV=production).");
+  }
+  const url = process.env.DATABASE_URL;
+  if (url && !/(localhost|127\.0\.0\.1)/.test(url)) {
+    throw new Error("db:seed is for development only (refusing to run against a remote database).");
+  }
+}
+
 async function main() {
+  assertDevDatabase();
   const reset = process.argv.includes("--reset");
   const db = await getDb();
 

@@ -21,8 +21,18 @@ async function createDb(): Promise<AppDb> {
   const databaseUrl = process.env.DATABASE_URL;
 
   if (databaseUrl) {
-    const client = postgres(databaseUrl, { max: 5, prepare: false });
+    const isLocal = databaseUrl.includes("localhost") || databaseUrl.includes("127.0.0.1");
+    const client = postgres(databaseUrl, {
+      max: 10,
+      idle_timeout: 20,
+      prepare: false,
+      ssl: isLocal ? false : "require",
+    });
     return drizzlePostgres(client, { schema }) as unknown as AppDb;
+  }
+
+  if (process.env.NODE_ENV === "production" && process.env.ALLOW_PGLITE_IN_PROD !== "true") {
+    throw new Error("DATABASE_URL must be set in production.");
   }
 
   const dataDir =

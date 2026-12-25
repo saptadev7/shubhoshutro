@@ -143,10 +143,10 @@ const content: Record<LegalSlug, Record<Locale, LegalDoc>> = {
           heading: "১. আমরা যে তথ্য সংগ্রহ করি",
           paragraphs: ["পরিষেবা দেওয়ার জন্য আমরা নিম্নলিখিত শ্রেণির তথ্য সংগ্রহ করি:"],
           bullets: [
-            "অ্যাকাউন্ট ও যাচাই: মোবাইল নম্বর, OTP যাচাইয়ের সময় ও সেশন তথ্য।",
+            "অ্যাকাউন্ট ও যাচাই: মোবাইল নম্বর, ইমেইল ঠিকানা (ইমেইল OTP বা Google সাইন-ইন ব্যবহার করলে), OTP যাচাইয়ের সময় ও সেশন তথ্য।",
             "প্রোফাইল: নাম (প্রকাশ্য ডিসপ্লে নাম ও গোপন পূর্ণ নাম), জন্মতারিখ (গোপন), লিঙ্গ, উচ্চতা, বৈবাহিক অবস্থা, সম্প্রদায়, শিক্ষা, পেশা, পারিবারিক বিবরণ, lifestyle ও আগ্রহ।",
             "কলকাতা সেটেলমেন্ট: বর্তমান এলাকা/শহর, ভবিষ্যতের পছন্দের এলাকা, সময়সূচি ও পুনঃনিশ্চিতকরণের তারিখ।",
-            "ছবি: আপনার আপলোড করা ছবি, যা পর্যালোচনার পর অনুমোদিত হলে তবেই অন্য সদস্যদের দেখা যায়।",
+            "ছবি: আপনার আপলোড করা ছবি, যা স্বয়ংক্রিয় নিরাপত্তা যাচাই ও মডারেশন পর্যালোচনার পর অনুমোদিত হলে তবেই অন্য সদস্যদের দেখা যায়।",
             "কার্যকলাপ: আগ্রহ, শর্টলিস্ট, পারস্পরিক সম্মতির পর চ্যাট বার্তা, রিপোর্ট, ব্লক ও নিরাপত্তা-সংক্রান্ত ফ্ল্যাগ।",
             "সহায়তা: আপনার পাঠানো অনুরোধ ও যোগাযোগের নম্বর; পরিবার-প্রবেশাধিকার থাকলে সম্মতির রেকর্ড।",
           ],
@@ -165,7 +165,7 @@ const content: Record<LegalSlug, Record<Locale, LegalDoc>> = {
           heading: "৪. কার সঙ্গে তথ্য শেয়ার হয়",
           paragraphs: [
             "অনুমোদিত সদস্যদের সঙ্গে কেবল আপনার প্রোফাইলের প্রকাশ্য অংশ এবং আপনার প্রাইভেসি সেটিং অনুযায়ী ছবি শেয়ার হয়। আপনার বেছে নেওয়া পরিবার-ম্যানেজার প্রোফাইল ও শর্টলিস্ট দেখতে পারেন, তবে চ্যাট বা আগ্রহের অ্যাক্সেস পান না।",
-            "আমরা SMS পাঠানোর জন্য ভারতের SMS প্রদানকারী (যেমন MSG91) এবং পরিষেবা চালানোর জন্য হোস্টিং/ডেটাবেস প্রদানকারীর মতো সেবাদাতাদের ব্যবহার করি। আইনি অনুরোধ বা গুরুতর নিরাপত্তা ঝুঁকির ক্ষেত্রে আইন অনুযায়ী তথ্য দেওয়া হতে পারে।",
+            "আমরা OTP পাঠানোর জন্য ভারতের SMS প্রদানকারী (MSG91 / 2Factor / Twilio), ইমেইল OTP-র জন্য Resend, ছবি নিরাপত্তা যাচাইয়ের জন্য Google Cloud Vision এবং PostgreSQL ডেটাবেস ও হোস্টিং সেবাদাতাদের ব্যবহার করি। আইনি অনুরোধ বা গুরুতর নিরাপত্তা ঝুঁকির ক্ষেত্রে আইন অনুযায়ী তথ্য দেওয়া হতে পারে।",
           ],
         },
         {
@@ -178,7 +178,7 @@ const content: Record<LegalSlug, Record<Locale, LegalDoc>> = {
         {
           heading: "৬. আপনার অধিকার",
           paragraphs: [
-            "আপনি যেকোনো সময় আপনার প্রোফাইল সম্পাদনা, প্রাইভেসি সেটিং পরিবর্তন, প্রোফাইল পজ, পরিবার-প্রবেশাধিকার প্রত্যাহার এবং অ্যাকাউন্ট মুছে ফেলার অনুরোধ করতে পারেন। তথ্যের কপি, সংশোধন বা অভিযোগের জন্য সহায়তা ও নিরাপত্তা পাতার মাধ্যমে যোগাযোগ করুন। অভিযোগ নিষ্পত্তির জন্য অভিযোগ আধিকারিকের নাম ও যোগাযোগের বিবরণ জনসমক্ষে প্রকাশের আগে এই পাতায় জানানো হবে।",
+            "আপনি যেকোনো সময় আপনার প্রোফাইল সম্পাদনা, প্রাইভেসি সেটিং পরিবর্তন, প্রোফাইল পজ, ডেটা ডাউনলোড, পরিবার-প্রবেশাধিকার প্রত্যাহার এবং অ্যাকাউন্ট মুছে ফেলার অনুরোধ করতে পারেন। তথ্যের কপি, সংশোধন বা অভিযোগের জন্য সহায়তা ও নিরাপত্তা পাতা অথবা grievance@shubhoshutro.in-এ যোগাযোগ করুন। অভিযোগ ২৪ ঘণ্টার মধ্যে নথিভুক্ত হয় এবং ১৫ দিনের মধ্যে নিষ্পত্তি করা হয়।",
           ],
         },
         {
@@ -198,10 +198,10 @@ const content: Record<LegalSlug, Record<Locale, LegalDoc>> = {
           heading: "1. Information we collect",
           paragraphs: ["We collect the following categories of information to run the service:"],
           bullets: [
-            "Account & verification: mobile number, OTP verification times and session information.",
+            "Account & verification: mobile number, email address (when using Email OTP or Google Sign-In), OTP verification times and session information.",
             "Profile: name (public display name and private full name), date of birth (private), gender, height, marital status, community, education, occupation, family details, lifestyle and interests.",
             "Kolkata settlement: current locality/city, preferred future areas, timeline and reconfirmation dates.",
-            "Photos: images you upload, shown to other members only after review and approval.",
+            "Photos: images you upload, screened for safety and shown to other members only after moderation review and approval.",
             "Activity: interests, shortlists, chat messages after mutual consent, reports, blocks and safety flags.",
             "Support: requests you submit and your contact number; consent records where family access is granted.",
           ],
@@ -220,7 +220,7 @@ const content: Record<LegalSlug, Record<Locale, LegalDoc>> = {
           heading: "4. Who information is shared with",
           paragraphs: [
             "Approved members see only the public parts of your profile and the photos allowed by your privacy settings. A family manager you invite can view and help edit your profile and shortlist, but has no access to your interests or chats.",
-            "We use service providers such as an Indian SMS provider (for example MSG91) to deliver OTPs and hosting/database providers to run the service. Information may be disclosed where required by law or in response to a serious safety risk.",
+            "We use infrastructure providers including Indian SMS providers (MSG91 / 2Factor / Twilio) to deliver OTPs, Resend for email OTPs, Google Cloud Vision for automated photo safety screening, and PostgreSQL hosting providers to run the service. Information may be disclosed where required by law or in response to a serious safety risk.",
           ],
         },
         {
@@ -233,7 +233,7 @@ const content: Record<LegalSlug, Record<Locale, LegalDoc>> = {
         {
           heading: "6. Your rights",
           paragraphs: [
-            "You can edit your profile, change privacy settings, pause your profile, revoke family access and request account deletion at any time. For access, correction or complaints, contact us through Help & safety. Grievance Officer details and the official response timeline will be published on this page before public registration opens.",
+            "You can edit your profile, change privacy settings, pause your profile, export your data, revoke family access and request account deletion at any time. For access, correction or complaints, contact our Grievance Officer through Help & safety or email grievance@shubhoshutro.in. Complaints are acknowledged within 24 hours and resolved within 15 days.",
           ],
         },
         {

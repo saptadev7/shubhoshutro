@@ -78,7 +78,7 @@ export default async function ShortlistPage() {
               ? locLabel(p.currentLocalityId) || p.currentCity || (isBn ? "কলকাতা" : "Kolkata")
               : p.currentCity || (isBn ? "কলকাতার বাইরে" : "Outside Kolkata");
             return (
-              <div key={p.id} className="flex flex-col gap-2">
+              <div key={p.id} className="flex min-w-0 flex-col gap-2">
                 <ProfileCard
                   profileId={p.id}
                   displayName={p.displayName}

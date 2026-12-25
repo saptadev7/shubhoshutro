@@ -194,7 +194,7 @@ export default async function InterestsPage({
             href={`/interests?tab=${item.key}`}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-colors",
+              "flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-colors",
               active ? "bg-ink text-shankha" : "text-ink/70 hover:bg-paper hover:text-ink",
             )}
           >

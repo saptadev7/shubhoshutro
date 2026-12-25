@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { and, asc, eq, gt, isNull } from "drizzle-orm";
+import { and, asc, count, eq, gt, isNull } from "drizzle-orm";
 import { getDb } from "@/db";
 import { conversations, messages } from "@/db/schema";
 import { getViewer } from "@/lib/data/access";
@@ -89,6 +89,15 @@ export async function POST(request: Request, context: RouteContext) {
   const kind = (payload as { kind?: unknown })?.kind === "contact" ? "contact" : "text";
   const db = await getDb();
   const now = new Date();
+
+  const recentWindow = new Date(now.getTime() - 60_000);
+  const recentSent = await db
+    .select({ value: count() })
+    .from(messages)
+    .where(and(eq(messages.senderProfileId, viewer.profile.id), gt(messages.createdAt, recentWindow)));
+  if ((recentSent[0]?.value ?? 0) >= 30) {
+    return NextResponse.json({ error: "rate_limited" }, { status: 429 });
+  }
 
   let body: string;
   let flagReason: string | null = null;

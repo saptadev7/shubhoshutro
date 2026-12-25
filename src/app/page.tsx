@@ -4,6 +4,7 @@ import {
   BadgeCheck,
   Building2,
   Compass,
+  Download,
   MapPin,
   MessageSquareLock,
   Search,
@@ -19,6 +20,10 @@ import { getOptionalUser, isDemoMode } from "@/lib/auth";
 import { getI18n, interpolate } from "@/lib/i18n";
 import { KOLKATA_ZONES, type KolkataZone } from "@/lib/domain/constants";
 import { cn } from "@/lib/utils";
+
+// App store listing URL. Configure NEXT_PUBLIC_PLAY_STORE_URL in production.
+const APP_STORE_URL =
+  process.env.NEXT_PUBLIC_PLAY_STORE_URL ?? "https://play.google.com/store/apps/details?id=in.shubhoshutro.app";
 
 const ZONE_META: Record<KolkataZone, { areasBn: string; areasEn: string }> = {
   south_kolkata: { areasBn: "বালিগঞ্জ · টালিগঞ্জ · বেহালা · যাদবপুর", areasEn: "Ballygunge · Tollygunge · Behala · Jadavpur" },
@@ -80,10 +85,10 @@ export default async function LandingPage() {
                 {t.landing.heroLead}
               </p>
               <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
-                <Link href={primaryHref} className={buttonVariants({ size: "lg" })}>
-                  {t.landing.ctaPrimary}
-                  <ArrowRight aria-hidden />
-                </Link>
+                <a href={APP_STORE_URL} target="_blank" rel="noopener noreferrer" className={buttonVariants({ size: "lg" })}>
+                  {t.landing.ctaDownload}
+                  <Download aria-hidden />
+                </a>
                 <a href="#how" className={buttonVariants({ variant: "outline", size: "lg" })}>
                   {t.landing.ctaSecondary}
                 </a>
@@ -420,10 +425,10 @@ export default async function LandingPage() {
               <p className="mt-4 max-w-xl text-base leading-relaxed text-ink/75 sm:text-lg">{t.landing.ctaLead}</p>
             </div>
             <div className="flex flex-col gap-3 sm:flex-row">
-              <Link href={primaryHref} className={buttonVariants({ variant: "dark", size: "lg" })}>
-                {t.landing.ctaButton}
-                <ArrowRight aria-hidden />
-              </Link>
+              <a href={APP_STORE_URL} target="_blank" rel="noopener noreferrer" className={buttonVariants({ variant: "dark", size: "lg" })}>
+                {t.landing.ctaDownload}
+                <Download aria-hidden />
+              </a>
               <Link href="/login" className={buttonVariants({ variant: "outline", size: "lg" })}>
                 {t.common.login}
               </Link>

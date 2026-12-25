@@ -8,7 +8,7 @@ import { ActionForm, ActionSubmit } from "@/components/ui/action-form";
 import { Badge, Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/form";
 import { reviewPhotoAction } from "@/app/actions/admin";
-import { formatRelativeTime } from "@/lib/format";
+import { formatRelativeTime, maskPhone } from "@/lib/format";
 import { getI18n } from "@/lib/i18n";
 
 export const metadata = { title: "Photo moderation" };
@@ -104,7 +104,7 @@ export default async function AdminPhotosPage() {
                     >
                       {displayName}
                     </Link>
-                    <p className="mt-0.5 font-mono text-[11px] text-muted">{phone ? `+91 ${phone}` : "—"}</p>
+                    <p className="mt-0.5 font-mono text-[11px] text-muted">{maskPhone(phone)}</p>
                   </div>
                   <span className="shrink-0 text-[11px] text-muted">
                     {formatRelativeTime(photo.createdAt, locale)}

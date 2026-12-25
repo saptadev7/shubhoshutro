@@ -104,6 +104,7 @@ export const en = {
     heroLead:
       "Shubhoshutro is a matrimonial platform for Hindu Bengalis who want a compatible life partner — and a shared future in Kolkata or Greater Kolkata.",
     ctaPrimary: "Create your free account",
+    ctaDownload: "Download the app",
     ctaSecondary: "See how it works",
     trustFree: "Free during launch",
     trustCommunity: "Hindu Bengali matrimony",
@@ -273,7 +274,7 @@ export const en = {
       "Living outside Greater Kolkata is fine if you genuinely intend to relocate after marriage. Profiles outside Kolkata must state a clear settlement plan.",
     helpSettlementAreas: "Select all areas where you would be happy to build your home. You can choose more than one.",
     helpPhoto: "Photo upload happens after your profile is created. You can add photos from My Profile.",
-    helpInterests: "Separate interests with commas, for example: রান্না, ভ্রমণ, বই পড়া",
+    helpInterests: "Separate interests with commas, for example: Cooking, Travel, Reading",
     helpPreferences:
       "Your preferences guide recommendations and who can view your profile when you choose Restricted visibility. They are not a guarantee of compatibility.",
     ageHint: "Minimum marriage age: 21 for men, 18 for women.",
@@ -953,12 +954,11 @@ export const en = {
     termsTitle: "Terms of Use",
     privacyTitle: "Privacy Policy",
     guidelinesTitle: "Community Guidelines",
-    draftNotice:
-      "Draft for review. These documents must be reviewed by an Indian technology lawyer before public launch.",
-    lastUpdated: "Last updated: December 2026",
+    draftNotice: "",
+    lastUpdated: "Effective: December 2026 (v1)",
     grievanceTitle: "Grievance Officer",
     grievanceBody:
-      "Grievance Officer details, the official address and the response timeline will be published here before public registration opens.",
+      "For privacy, safety or DPDP Act 2023 grievances, contact our Grievance Officer via Help & Safety in the app or email grievance@shubhoshutro.in. Complaints are acknowledged within 24 hours and resolved within 15 days.",
     backToHome: "Back to home",
   },
 };

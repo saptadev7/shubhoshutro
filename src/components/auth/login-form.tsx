@@ -1,11 +1,17 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { ArrowRight, KeyRound, Loader2, ShieldCheck, Smartphone } from "lucide-react";
+import { ArrowRight, KeyRound, Loader2, Mail, ShieldCheck, Smartphone } from "lucide-react";
 import { toast } from "sonner";
-import { demoLoginAction, requestOtpAction, verifyOtpAction } from "@/app/actions/auth";
+import {
+  demoLoginAction,
+  requestEmailOtpAction,
+  requestOtpAction,
+  verifyEmailOtpAction,
+  verifyOtpAction,
+} from "@/app/actions/auth";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/form";
 import { useI18n } from "@/lib/i18n/client";
@@ -13,6 +19,7 @@ import { interpolate } from "@/lib/i18n/interpolate";
 import { cn } from "@/lib/utils";
 
 type Step = "phone" | "otp";
+type AuthMethod = "phone" | "email";
 
 export function LoginForm({
   demoMode,
@@ -27,11 +34,14 @@ export function LoginForm({
   const router = useRouter();
   const searchParams = useSearchParams();
   const isBn = locale === "bn";
+  const [method, setMethod] = useState<AuthMethod>("phone");
   const [step, setStep] = useState<Step>("phone");
   const [phone, setPhone] = useState("");
-  const [sentPhone, setSentPhone] = useState("");
+  const [email, setEmail] = useState("");
+  const [sentTarget, setSentTarget] = useState("");
   const [devCode, setDevCode] = useState<string | null>(null);
   const [otp, setOtp] = useState("");
+  const [cooldown, setCooldown] = useState(0);
   const urlError = searchParams.get("error");
   const [error, setError] = useState<string | null>(
     urlError === "google_not_configured" ? (isBn ? "Google লগইন এখন কনফিগার করা নেই।" : "Google sign-in is not configured yet.")
@@ -41,6 +51,12 @@ export function LoginForm({
   );
   const [pending, startTransition] = useTransition();
 
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const timer = setTimeout(() => setCooldown((c) => Math.max(0, c - 1)), 1000);
+    return () => clearTimeout(timer);
+  }, [cooldown]);
+
   const errorText = (code: string) => {
     switch (code) {
       case "invalid_phone":
@@ -49,8 +65,22 @@ export function LoginForm({
         return t.auth.rateLimited;
       case "sms_not_configured":
         return t.auth.smsNotConfigured;
+      case "sms_failed":
+        return isBn ? "SMS পাঠানো যায়নি। কিছুক্ষণ পর আবার চেষ্টা করুন।" : "Could not send SMS OTP. Please try again shortly.";
+      case "invalid_email":
+        return isBn ? "সঠিক ইমেইল ঠিকানা লিখুন।" : "Enter a valid email address.";
+      case "email_not_found":
+        return isBn
+          ? "এই ইমেইলে কোনো অ্যাকাউন্ট পাওয়া যায়নি। নতুন অ্যাকাউন্টের জন্য মোবাইল OTP ব্যবহার করুন।"
+          : "No account found with this email. Use Mobile OTP to create a new account.";
+      case "email_not_configured":
+        return isBn ? "ইমেইল OTP এখন কনফিগার করা নেই। মোবাইল OTP বা Google ব্যবহার করুন।" : "Email OTP is not configured yet. Use Mobile OTP or Google.";
+      case "email_failed":
+        return isBn ? "ইমেইল পাঠানো যায়নি। আবার চেষ্টা করুন।" : "Could not send email OTP. Please try again.";
       case "invalid_otp":
         return t.auth.invalidOtp;
+      case "captcha_failed":
+        return isBn ? "নিরাপত্তা যাচাই সম্পূর্ণ হয়নি। আবার চেষ্টা করুন।" : "Security check failed. Please try again.";
       default:
         return t.common.error;
     }
@@ -59,14 +89,31 @@ export function LoginForm({
   const submitPhone = () => {
     setError(null);
     startTransition(async () => {
+      if (method === "email") {
+        const result = await requestEmailOtpAction(email);
+        if (!result.ok) {
+          setError(errorText(result.code));
+          return;
+        }
+        setSentTarget(result.email);
+        setDevCode(result.devCode ?? null);
+        setOtp(result.devCode ?? "");
+        setCooldown(30);
+        setStep("otp");
+        toast.success(t.auth.otpSent);
+        if (result.devCode) toast.message(interpolate(t.auth.devCode, { code: result.devCode }));
+        return;
+      }
+
       const result = await requestOtpAction(phone);
       if (!result.ok) {
         setError(errorText(result.code));
         return;
       }
-      setSentPhone(result.phone);
+      setSentTarget(result.phone);
       setDevCode(result.devCode ?? null);
       setOtp(result.devCode ?? "");
+      setCooldown(30);
       setStep("otp");
       toast.success(t.auth.otpSent);
       if (result.devCode) toast.message(interpolate(t.auth.devCode, { code: result.devCode }));
@@ -76,7 +123,10 @@ export function LoginForm({
   const submitOtp = () => {
     setError(null);
     startTransition(async () => {
-      const result = await verifyOtpAction(sentPhone, otp);
+      const result =
+        method === "email"
+          ? await verifyEmailOtpAction(sentTarget, otp)
+          : await verifyOtpAction(sentTarget, otp);
       if (!result.ok) {
         setError(errorText(result.code));
         return;
@@ -87,13 +137,18 @@ export function LoginForm({
   };
 
   const resend = () => {
+    if (cooldown > 0) return;
     setError(null);
     startTransition(async () => {
-      const result = await requestOtpAction(sentPhone);
+      const result =
+        method === "email"
+          ? await requestEmailOtpAction(sentTarget)
+          : await requestOtpAction(sentTarget);
       if (!result.ok) {
         setError(errorText(result.code));
         return;
       }
+      setCooldown(30);
       setDevCode(result.devCode ?? null);
       if (result.devCode) {
         setOtp(result.devCode);
@@ -124,7 +179,9 @@ export function LoginForm({
         <p className="mt-3 text-sm leading-relaxed text-muted">
           {step === "phone"
             ? t.auth.subtitle
-            : interpolate(t.auth.otpSubtitle, { phone: `+91 ${sentPhone}` })}
+            : interpolate(t.auth.otpSubtitle, {
+                phone: method === "email" ? sentTarget : `+91 ${sentTarget}`,
+              })}
         </p>
       </div>
 
@@ -136,32 +193,84 @@ export function LoginForm({
           }}
           className="space-y-5"
         >
-          <div className="space-y-1.5">
-            <Label htmlFor="phone" required>
-              {t.auth.phoneLabel}
-            </Label>
-            <div className="relative">
-              <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center border-r border-line pl-3.5 pr-3 text-sm font-semibold text-muted">
-                +91
-              </span>
+          <div className="grid grid-cols-2 gap-2 rounded-full border border-line bg-paper p-1 text-xs font-semibold">
+            <button
+              type="button"
+              onClick={() => {
+                setMethod("phone");
+                setError(null);
+              }}
+              className={cn(
+                "inline-flex items-center justify-center gap-1.5 rounded-full py-2 transition-colors",
+                method === "phone" ? "bg-ink text-shankha" : "text-muted hover:text-ink",
+              )}
+            >
+              <Smartphone className="size-3.5" aria-hidden />
+              {isBn ? "মোবাইল OTP" : "Mobile OTP"}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setMethod("email");
+                setError(null);
+              }}
+              className={cn(
+                "inline-flex items-center justify-center gap-1.5 rounded-full py-2 transition-colors",
+                method === "email" ? "bg-ink text-shankha" : "text-muted hover:text-ink",
+              )}
+            >
+              <Mail className="size-3.5" aria-hidden />
+              {isBn ? "ইমেইল OTP" : "Email OTP"}
+            </button>
+          </div>
+
+          {method === "phone" ? (
+            <div className="space-y-1.5">
+              <Label htmlFor="phone" required>
+                {t.auth.phoneLabel}
+              </Label>
+              <div className="relative">
+                <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center border-r border-line pl-3.5 pr-3 text-sm font-semibold text-muted">
+                  +91
+                </span>
+                <Input
+                  id="phone"
+                  name="phone"
+                  type="tel"
+                  inputMode="numeric"
+                  autoComplete="tel-national"
+                  autoFocus
+                  required
+                  maxLength={14}
+                  placeholder={t.auth.phonePlaceholder}
+                  value={phone}
+                  onChange={(event) => setPhone(event.target.value.replace(/[^\d\s]/g, "").slice(0, 12))}
+                  className="pl-17 tracking-wide"
+                  aria-invalid={Boolean(error)}
+                  aria-describedby={error ? "login-error" : undefined}
+                />
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-1.5">
+              <Label htmlFor="email" required>
+                {isBn ? "নিবন্ধিত ইমেইল (আগে লগইন করা সদস্যদের জন্য)" : "Registered email (returning members)"}
+              </Label>
               <Input
-                id="phone"
-                name="phone"
-                type="tel"
-                inputMode="numeric"
-                autoComplete="tel-national"
+                id="email"
+                name="email"
+                type="email"
+                autoComplete="email"
                 autoFocus
                 required
-                maxLength={14}
-                placeholder={t.auth.phonePlaceholder}
-                value={phone}
-                onChange={(event) => setPhone(event.target.value.replace(/[^\d\s]/g, "").slice(0, 12))}
-                className="pl-17 tracking-wide"
+                placeholder="you@example.com"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
                 aria-invalid={Boolean(error)}
                 aria-describedby={error ? "login-error" : undefined}
               />
             </div>
-          </div>
+          )}
 
           {error ? (
             <p id="login-error" role="alert" className="rounded-xl border border-sindoor/30 bg-sindoor-soft px-3.5 py-2.5 text-sm text-sindoor">
@@ -169,7 +278,15 @@ export function LoginForm({
             </p>
           ) : null}
 
-          <Button type="submit" size="lg" className="w-full" disabled={pending || phone.replace(/\D/g, "").length < 10}>
+          <Button
+            type="submit"
+            size="lg"
+            className="w-full"
+            disabled={
+              pending ||
+              (method === "phone" ? phone.replace(/\D/g, "").length < 10 : !email.includes("@"))
+            }
+          >
             {pending ? (
               <>
                 <Loader2 className="animate-spin" aria-hidden />
@@ -215,7 +332,9 @@ export function LoginForm({
             {isBn ? "Google দিয়ে চালিয়ে যান" : "Continue with Google"}
           </a>
           <p className="mt-2 text-[11px] leading-relaxed text-muted">
-            {isBn ? "Google লগইনের পর প্রোফাইল তৈরি/সম্পূর্ণ করুন। ফোন নম্বর পরে সেটিংসে যোগ করা যাবে।" : "After Google sign-in, complete your profile. You can add a phone number later in settings."}
+            {isBn
+              ? "আগে তৈরি অ্যাকাউন্ট থাকলে সরাসরি Google দিয়ে লগ ইন করুন। নতুন সদস্যদের প্রোফাইল জমা দেওয়ার আগে মোবাইল OTP যাচাই করতে হবে।"
+              : "Returning members can sign in with Google anytime. New members must verify a mobile number via OTP before submitting a profile."}
           </p>
         </div>
       ) : null}
@@ -283,10 +402,10 @@ export function LoginForm({
             <button
               type="button"
               onClick={resend}
-              disabled={pending}
+              disabled={pending || cooldown > 0}
               className="font-semibold text-ink underline decoration-mustard decoration-2 underline-offset-4 disabled:opacity-50"
             >
-              {t.auth.resend}
+              {cooldown > 0 ? `${t.auth.resend} (${cooldown}s)` : t.auth.resend}
             </button>
             <button
               type="button"

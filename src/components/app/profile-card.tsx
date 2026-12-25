@@ -1,7 +1,10 @@
+"use client";
+
 import Link from "next/link";
-import { ArrowUpRight, Briefcase, GraduationCap, Lock, MapPin, Utensils } from "lucide-react";
+import { ArrowUpRight, Briefcase, GraduationCap, Home, Lock, MapPin } from "lucide-react";
 import { Avatar } from "@/components/app/profile-bits";
 import { Badge } from "@/components/ui/card";
+import { useI18n } from "@/lib/i18n/client";
 import { cn } from "@/lib/utils";
 
 export function LockedProfileCard({
@@ -17,10 +20,11 @@ export function LockedProfileCard({
   body: string;
   className?: string;
 }) {
+  const { locale } = useI18n();
   return (
     <article
       className={cn(
-        "flex flex-col overflow-hidden rounded-3xl border border-dashed border-line-strong bg-paper/60",
+        "flex min-w-0 flex-col overflow-hidden rounded-3xl border border-dashed border-line-strong bg-paper/60",
         className,
       )}
     >
@@ -40,7 +44,7 @@ export function LockedProfileCard({
           href={`/profiles/${profileId}`}
           className="mt-4 inline-flex items-center gap-1 text-xs font-bold text-ink underline decoration-mustard decoration-2 underline-offset-4"
         >
-          Why is this restricted?
+          {locale === "bn" ? "কেন সীমাবদ্ধ?" : "Why is this restricted?"}
         </Link>
       </div>
     </article>
@@ -77,10 +81,12 @@ export function ProfileCard({
   isNew,
   className,
 }: ProfileCardProps) {
+  const { locale } = useI18n();
+  const isBn = locale === "bn";
   return (
     <article
       className={cn(
-        "group flex flex-col overflow-hidden rounded-3xl border border-line bg-shankha shadow-[var(--shadow-card)] transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-ink/45 hover:shadow-[var(--shadow-lift)]",
+        "group flex min-w-0 flex-col overflow-hidden rounded-3xl border border-line bg-shankha shadow-[var(--shadow-card)] transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-ink/45 hover:shadow-[var(--shadow-lift)]",
         className,
       )}
     >
@@ -103,7 +109,7 @@ export function ProfileCard({
           </span>
         )}
         <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
-          {isNew ? <Badge tone="ink">New</Badge> : null}
+          {isNew ? <Badge tone="ink">{isBn ? "নতুন" : "New"}</Badge> : null}
         </div>
         <span className="absolute right-3 top-3 flex size-8 items-center justify-center rounded-full border border-shankha/30 bg-ink/75 text-shankha opacity-0 backdrop-blur-sm transition-opacity group-hover:opacity-100">
           <ArrowUpRight className="size-4" aria-hidden />
@@ -173,14 +179,14 @@ export function ProfileCard({
 
         <div className="mt-auto flex items-center justify-between gap-2 pt-4">
           <span className="inline-flex items-center gap-1 text-[11px] font-medium text-muted">
-            <Utensils className="size-3" aria-hidden />
-            Kolkata settlement plan
+            <Home className="size-3 shrink-0" aria-hidden />
+            {isBn ? "কলকাতায় বসবাসের পরিকল্পনা" : "Kolkata settlement plan"}
           </span>
           <Link
             href={`/profiles/${profileId}`}
-            className="inline-flex items-center gap-1 rounded-full border border-ink bg-mustard px-3 py-1.5 text-[11px] font-bold leading-none text-ink transition-colors hover:bg-ink hover:text-shankha"
+            className="inline-flex shrink-0 items-center gap-1 rounded-full border border-ink bg-mustard px-3 py-1.5 text-[11px] font-bold leading-none text-ink transition-colors hover:bg-ink hover:text-shankha"
           >
-            View
+            {isBn ? "দেখুন" : "View"}
             <ArrowUpRight className="size-3" aria-hidden />
           </Link>
         </div>

@@ -7,9 +7,11 @@ import {
   GENDERS,
   HABITS,
   INCOME_RANGES,
+  MANGLIK_STATUSES,
   MARITAL_STATUSES,
   PHOTO_VISIBILITIES,
   PROFILE_VISIBILITIES,
+  SETTLEMENT_INTENTIONS,
   SETTLEMENT_TIMELINES,
   TICKET_CATEGORIES,
   REPORT_CATEGORIES,
@@ -89,12 +91,17 @@ export const profilePayloadSchema = z.object({
   livesInKolkata: z.boolean(),
   currentLocalityId: optionalText(64),
   currentCity: optionalText(80),
-  addressLine: optionalText(180),
-  addressLandmark: optionalText(120),
-  addressPincode: z.string().trim().regex(/^$|^\d{6}$/).nullish().transform((v)=>{const t=(v??"").trim(); return t||null;}),
-  locationLat: z.coerce.number().min(-90).max(90).nullish().transform((v)=>v ?? null),
-  locationLng: z.coerce.number().min(-180).max(180).nullish().transform((v)=>v ?? null),
+  currentState: optionalText(80),
+  currentCountry: z.string().trim().max(80).default("India"),
+  currentDistrict: optionalText(80),
+  currentNeighbourhood: optionalText(80),
+  currentPostalCode: optionalText(20),
+  locationConfirmed: z.boolean().default(false),
+  hometownCity: optionalText(80),
+  hometownState: optionalText(80),
+  hometownCountry: z.string().trim().max(80).default("India"),
   willingToSettleInKolkata: z.boolean(),
+  settlementIntention: z.enum(SETTLEMENT_INTENTIONS).default("yes_definitely"),
   settlementTimeline: z.enum(SETTLEMENT_TIMELINES),
   settlementAreaIds: z.array(z.string().min(1)).max(250),
   workLocation: optionalText(120),
@@ -120,6 +127,13 @@ export const profilePayloadSchema = z.object({
     .transform((values) => Array.from(new Set(values))),
   lifestyle: z.string().max(1000).nullish().transform((value) => (value ?? "").trim()),
   religiousPractices: z.string().max(1000).nullish().transform((value) => (value ?? "").trim()),
+  gotra: optionalText(60),
+  rashi: optionalText(60),
+  nakshatra: optionalText(60),
+  manglikStatus: optionalEnum(MANGLIK_STATUSES),
+  birthTime: optionalText(40),
+  birthPlace: optionalText(80),
+  horoscopeVisible: z.boolean().default(false),
   preferences: preferencesSchema,
 });
 
@@ -153,7 +167,10 @@ export function validateProfileForReview(data: ProfileData): ReviewValidation {
   if (data.fullName.length < 2) fields.push("fullName");
   if (!data.heightCm) fields.push("heightCm");
   if (data.about.length < 40) fields.push("about");
-  if (!data.livesInKolkata && !data.willingToSettleInKolkata) fields.push("willingToSettleInKolkata");
+  if (data.settlementIntention === "no_elsewhere") fields.push("settlementIntention");
+  if (!data.livesInKolkata && !data.willingToSettleInKolkata && data.settlementIntention === "no_elsewhere") {
+    fields.push("willingToSettleInKolkata");
+  }
   if (data.livesInKolkata && !data.currentLocalityId) fields.push("currentLocalityId");
   if (!data.livesInKolkata && !data.currentCity) fields.push("currentCity");
   if (data.settlementAreaIds.length === 0) fields.push("settlementAreaIds");

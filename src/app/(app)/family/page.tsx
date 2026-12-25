@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import { and, desc, eq } from "drizzle-orm";
 import { getDb } from "@/db";
-import { profileManagers, profiles, users } from "@/db/schema";
+import { familyActivityLogs, profileManagers, profiles, users } from "@/db/schema";
 import { FamilyInviteCard } from "@/components/app/family-invite-card";
 import { EmptyState, PageHeader } from "@/components/app/profile-bits";
 import { ActionForm, ActionSubmit } from "@/components/ui/action-form";
@@ -25,7 +25,7 @@ import {
   revokeManagerAction,
 } from "@/app/actions/family";
 import { getManagedProfiles, getViewer } from "@/lib/data/access";
-import { formatDate } from "@/lib/format";
+import { formatDate, maskPhone } from "@/lib/format";
 import { getI18n } from "@/lib/i18n";
 
 export const metadata = { title: "Family access" };
@@ -38,7 +38,7 @@ export default async function FamilyPage() {
   const isBn = locale === "bn";
   const db = await getDb();
 
-  const [managerRows, managed] = await Promise.all([
+  const [managerRows, managed, activityRows] = await Promise.all([
     viewer
       ? db
           .select({
@@ -56,6 +56,21 @@ export default async function FamilyPage() {
           .orderBy(desc(profileManagers.createdAt))
       : Promise.resolve([]),
     getManagedProfiles(user.id),
+    viewer
+      ? db
+          .select({
+            id: familyActivityLogs.id,
+            action: familyActivityLogs.action,
+            details: familyActivityLogs.details,
+            createdAt: familyActivityLogs.createdAt,
+            actorName: profiles.displayName,
+          })
+          .from(familyActivityLogs)
+          .leftJoin(profiles, eq(profiles.userId, familyActivityLogs.actorUserId))
+          .where(eq(familyActivityLogs.profileId, viewer.profile.id))
+          .orderBy(desc(familyActivityLogs.createdAt))
+          .limit(12)
+      : Promise.resolve([]),
   ]);
 
   const redeemMessages = {
@@ -138,7 +153,7 @@ export default async function FamilyPage() {
                           <p className="truncate text-sm font-bold text-ink">
                             {row.managerName ||
                               (isBn ? "পরিবারের সদস্য" : "Family member")}
-                            <span className="ml-2 font-mono text-xs font-medium text-muted">+91 {row.phone}</span>
+                            <span className="ml-2 font-mono text-xs font-medium text-muted">{maskPhone(row.phone)}</span>
                           </p>
                           <div className="mt-1.5 flex flex-wrap gap-1.5">
                             {row.permissions.includes("edit_profile") ? (
@@ -283,6 +298,31 @@ export default async function FamilyPage() {
               ))}
             </ul>
           )}
+
+          {viewer && activityRows.length > 0 ? (
+            <div className="mt-6 border-t border-line pt-5">
+              <h3 className="text-xs font-bold uppercase tracking-[0.12em] text-muted">
+                {isBn ? "পরিবারের কার্যকলাপের ইতিহাস" : "Family activity history"}
+              </h3>
+              <ul className="mt-3 space-y-2">
+                {activityRows.map((log) => (
+                  <li key={log.id} className="flex items-center justify-between gap-2 rounded-xl border border-line bg-paper/40 px-3 py-2 text-xs">
+                    <span className="text-ink">
+                      <strong>{log.actorName ?? (isBn ? "পরিবারের সদস্য" : "Family member")}</strong>{" "}
+                      · {log.action === "edited_profile"
+                        ? isBn
+                          ? "প্রোফাইল সম্পাদনা করেছেন"
+                          : "edited profile details"
+                        : isBn
+                          ? "শর্টলিস্ট থেকে সরিয়েছেন"
+                          : "removed from shortlist"}
+                    </span>
+                    <span className="shrink-0 text-[11px] text-muted">{formatDate(log.createdAt, locale)}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
         </Card>
 
         <div className="flex items-start gap-3 rounded-3xl border border-ink bg-ink p-5 text-shankha">

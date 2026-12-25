@@ -5,8 +5,9 @@ import { cookies } from "next/headers";
 import { and, desc, eq, gt, isNull, sql } from "drizzle-orm";
 import { getDb } from "@/db";
 import { otpCodes, profiles, sessions, users } from "@/db/schema";
-import type { Locale, UserRole, UserStatus } from "@/lib/domain/constants";
+import type { Locale, NotificationPrefs, UserRole, UserStatus } from "@/lib/domain/constants";
 import { normalizedPhone, isValidIndianMobile } from "@/lib/format";
+import { isEmailConfigured, sendTransactionalEmail } from "@/lib/email";
 import { isSmsConfigured, sendOtpSms } from "@/lib/sms";
 
 export const SESSION_COOKIE = "ss_session";
@@ -26,6 +27,7 @@ export type SessionUser = {
   role: UserRole;
   status: UserStatus;
   locale: Locale;
+  notificationPrefs: NotificationPrefs;
   createdAt: Date;
 };
 
@@ -116,6 +118,7 @@ export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
       role: users.role,
       status: users.status,
       locale: users.locale,
+      notificationPrefs: users.notificationPrefs,
       createdAt: users.createdAt,
       expiresAt: sessions.expiresAt,
     })
@@ -137,6 +140,12 @@ export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
     role: row.role,
     status: row.status,
     locale: row.locale,
+    notificationPrefs: row.notificationPrefs ?? {
+      inApp: true,
+      email: false,
+      push: false,
+      hideLockScreenDetails: true,
+    },
     createdAt: row.createdAt,
   };
 });
@@ -265,6 +274,12 @@ export async function verifyOtp(rawPhone: string, rawCode: string): Promise<OtpV
       role: user.role,
       status: user.status,
       locale: user.locale,
+      notificationPrefs: user.notificationPrefs ?? {
+        inApp: true,
+        email: false,
+        push: false,
+        hideLockScreenDetails: true,
+      },
       createdAt: user.createdAt,
     },
   };
@@ -278,4 +293,200 @@ export async function hasProfile(userId: string): Promise<boolean> {
     .where(eq(profiles.userId, userId))
     .limit(1);
   return rows.length > 0;
+}
+
+export type LinkPhoneResult =
+  | { ok: true; phone: string }
+  | { ok: false; code: "invalid_phone" | "invalid_otp" | "rate_limited" | "phone_in_use" };
+
+export async function linkPhoneWithOtp(
+  userId: string,
+  rawPhone: string,
+  rawCode: string,
+): Promise<LinkPhoneResult> {
+  const phone = normalizedPhone(rawPhone);
+  const code = rawCode.replace(/\D/g, "");
+  if (!isValidIndianMobile(phone)) return { ok: false, code: "invalid_phone" };
+  if (code.length !== 6) return { ok: false, code: "invalid_otp" };
+
+  const db = await getDb();
+  const owner = await db
+    .select({ id: users.id })
+    .from(users)
+    .where(and(eq(users.phone, phone), isNull(users.deletedAt)))
+    .limit(1);
+  if (owner[0] && owner[0].id !== userId) {
+    return { ok: false, code: "phone_in_use" };
+  }
+
+  const rows = await db
+    .select()
+    .from(otpCodes)
+    .where(
+      and(
+        eq(otpCodes.phone, phone),
+        isNull(otpCodes.consumedAt),
+        gt(otpCodes.expiresAt, new Date()),
+      ),
+    )
+    .orderBy(desc(otpCodes.createdAt))
+    .limit(1);
+
+  const otp = rows[0];
+  if (!otp) return { ok: false, code: "invalid_otp" };
+  if (otp.attempts >= OTP_MAX_ATTEMPTS) return { ok: false, code: "rate_limited" };
+
+  if (!safeEqualHex(otp.codeHash, hashCode(phone, code))) {
+    await db
+      .update(otpCodes)
+      .set({ attempts: otp.attempts + 1 })
+      .where(eq(otpCodes.id, otp.id));
+    return { ok: false, code: "invalid_otp" };
+  }
+
+  const now = new Date();
+  await db.transaction(async (tx) => {
+    await tx.update(otpCodes).set({ consumedAt: now }).where(eq(otpCodes.id, otp.id));
+    await tx
+      .update(users)
+      .set({ phone, phoneVerifiedAt: now, lastActiveAt: now })
+      .where(eq(users.id, userId));
+  });
+
+  return { ok: true, phone };
+}
+
+export type EmailOtpRequestResult =
+  | { ok: true; email: string; devCode?: string }
+  | {
+      ok: false;
+      code:
+        | "invalid_email"
+        | "rate_limited"
+        | "email_not_configured"
+        | "email_not_found"
+        | "email_failed";
+    };
+
+export async function requestEmailOtp(rawEmail: string): Promise<EmailOtpRequestResult> {
+  const email = rawEmail.trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return { ok: false, code: "invalid_email" };
+  }
+
+  const db = await getDb();
+  // Email login is for returning accounts with a verified email or linked Google account.
+  const existing = await db
+    .select({ id: users.id, status: users.status })
+    .from(users)
+    .where(and(eq(users.email, email), isNull(users.deletedAt)))
+    .limit(1);
+  if (!existing[0] || existing[0].status !== "active") {
+    return { ok: false, code: "email_not_found" };
+  }
+
+  const key = `email:${email}`;
+  const windowStart = new Date(Date.now() - OTP_WINDOW_MS);
+  const recent = await db
+    .select({ createdAt: otpCodes.createdAt })
+    .from(otpCodes)
+    .where(and(eq(otpCodes.phone, key), gt(otpCodes.createdAt, windowStart)))
+    .orderBy(desc(otpCodes.createdAt))
+    .limit(OTP_MAX_PER_WINDOW + 1);
+
+  if (recent.length >= OTP_MAX_PER_WINDOW) return { ok: false, code: "rate_limited" };
+  if (recent[0] && Date.now() - recent[0].createdAt.getTime() < OTP_RESEND_MS) {
+    return { ok: false, code: "rate_limited" };
+  }
+
+  const demo = isDemoMode();
+  if (!demo && !isEmailConfigured()) {
+    return { ok: false, code: "email_not_configured" };
+  }
+
+  const code = demo
+    ? process.env.DEMO_OTP_CODE && /^\d{6}$/.test(process.env.DEMO_OTP_CODE)
+      ? process.env.DEMO_OTP_CODE
+      : "123456"
+    : String(randomInt(100000, 1000000));
+
+  if (!demo) {
+    const sent = await sendTransactionalEmail({
+      to: email,
+      subject: "Shubhoshutro — Your sign-in OTP",
+      text: `Your Shubhoshutro sign-in OTP is ${code}. It is valid for 5 minutes. Never share this code with anyone.`,
+    });
+    if (!sent) return { ok: false, code: "email_failed" };
+  }
+
+  await db.insert(otpCodes).values({
+    phone: key,
+    codeHash: hashCode(key, code),
+    expiresAt: new Date(Date.now() + OTP_TTL_MS),
+  });
+
+  return demo ? { ok: true, email, devCode: code } : { ok: true, email };
+}
+
+export async function verifyEmailOtp(rawEmail: string, rawCode: string): Promise<OtpVerifyResult> {
+  const email = rawEmail.trim().toLowerCase();
+  const code = rawCode.replace(/\D/g, "");
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || code.length !== 6) {
+    return { ok: false, code: "invalid_otp" };
+  }
+
+  const key = `email:${email}`;
+  const db = await getDb();
+  const rows = await db
+    .select()
+    .from(otpCodes)
+    .where(and(eq(otpCodes.phone, key), isNull(otpCodes.consumedAt), gt(otpCodes.expiresAt, new Date())))
+    .orderBy(desc(otpCodes.createdAt))
+    .limit(1);
+
+  const otp = rows[0];
+  if (!otp) return { ok: false, code: "invalid_otp" };
+  if (otp.attempts >= OTP_MAX_ATTEMPTS) return { ok: false, code: "rate_limited" };
+
+  if (!safeEqualHex(otp.codeHash, hashCode(key, code))) {
+    await db.update(otpCodes).set({ attempts: otp.attempts + 1 }).where(eq(otpCodes.id, otp.id));
+    return { ok: false, code: "invalid_otp" };
+  }
+
+  const existing = await db
+    .select()
+    .from(users)
+    .where(and(eq(users.email, email), isNull(users.deletedAt)))
+    .limit(1);
+  const user = existing[0];
+  if (!user || user.status !== "active") return { ok: false, code: "rate_limited" };
+
+  const now = new Date();
+  await db.transaction(async (tx) => {
+    await tx.update(otpCodes).set({ consumedAt: now }).where(eq(otpCodes.id, otp.id));
+    await tx.update(users).set({ emailVerifiedAt: now, lastActiveAt: now }).where(eq(users.id, user.id));
+  });
+
+  await createSession(user.id);
+  return {
+    ok: true,
+    hasProfile: false,
+    user: {
+      id: user.id,
+      phone: user.phone,
+      phoneVerifiedAt: user.phoneVerifiedAt,
+      email: user.email,
+      googleId: user.googleId,
+      role: user.role,
+      status: user.status,
+      locale: user.locale,
+      notificationPrefs: user.notificationPrefs ?? {
+        inApp: true,
+        email: false,
+        push: false,
+        hideLockScreenDetails: true,
+      },
+      createdAt: user.createdAt,
+    },
+  };
 }

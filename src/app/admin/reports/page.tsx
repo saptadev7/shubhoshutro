@@ -8,7 +8,7 @@ import { ActionForm, ActionSubmit } from "@/components/ui/action-form";
 import { Badge, Card } from "@/components/ui/card";
 import { Checkbox, Select, Textarea } from "@/components/ui/form";
 import { updateReportAction } from "@/app/actions/admin";
-import { formatDate, formatRelativeTime } from "@/lib/format";
+import { formatDate, formatRelativeTime, maskPhone } from "@/lib/format";
 import { getI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -170,7 +170,7 @@ export default async function AdminReportsPage({
                           )}
                         </p>
                         <p className="mt-0.5 font-mono text-[11px] text-muted">
-                          {reporterUser ? `+91 ${reporterUser.phone}` : "—"}
+                          {maskPhone(reporterUser?.phone)}
                         </p>
                       </div>
                     </div>

@@ -11,8 +11,10 @@ import {
   profilePhotos,
   profiles,
   reports,
+  sessions,
   supportTickets,
   users,
+  verifications,
 } from "@/db/schema";
 import { getSessionUser, type SessionUser } from "@/lib/auth";
 import { notify } from "@/lib/data/notify";
@@ -400,6 +402,14 @@ export async function addLocationAction(
   const nameBn = String(formData.get("nameBn") ?? "").trim();
   const zone = String(formData.get("zone") ?? "");
   const district = String(formData.get("district") ?? "").trim();
+  const municipality = String(formData.get("municipality") ?? "").trim() || null;
+  const aliasesRaw = String(formData.get("aliases") ?? "");
+  const aliases = aliasesRaw
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .slice(0, 20);
+  const serviceEligible = formData.get("serviceEligible") !== "false";
   if (name.length < 2 || nameBn.length < 2) return actionError("location_missing");
   if (!isOneOf(zone, KOLKATA_ZONES)) return actionError("invalid");
   if (name.length > 80 || nameBn.length > 100) return actionError("invalid");
@@ -421,8 +431,11 @@ export async function addLocationAction(
     .values({
       name,
       nameBn,
+      aliases,
       zone: zone as KolkataZone,
+      municipality,
       district: district || "Kolkata",
+      serviceEligible,
       sortOrder: Number(maxSort) + 1,
     })
     .returning({ id: locations.id });
@@ -465,6 +478,139 @@ export async function toggleLocationAction(
   revalidatePath("/me/edit");
   revalidatePath("/me/preferences");
   return actionSuccess("location_updated");
+}
+
+export async function editLocationAction(
+  _prevState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const staff = await requireStaff();
+  if (!staff) return actionError("forbidden");
+  const locationId = formData.get("locationId");
+  const name = String(formData.get("name") ?? "").trim();
+  const nameBn = String(formData.get("nameBn") ?? "").trim();
+  const zone = String(formData.get("zone") ?? "");
+  const district = String(formData.get("district") ?? "").trim();
+  const municipality = String(formData.get("municipality") ?? "").trim() || null;
+  const aliasesRaw = String(formData.get("aliases") ?? "");
+  const aliases = aliasesRaw
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .slice(0, 20);
+  const serviceEligible = formData.get("serviceEligible") === "true";
+  const centerLatRaw = Number.parseFloat(String(formData.get("centerLat") ?? ""));
+  const centerLngRaw = Number.parseFloat(String(formData.get("centerLng") ?? ""));
+  const boundaryRaw = String(formData.get("boundaryGeoJson") ?? "").trim();
+  const sortRaw = Number.parseInt(String(formData.get("sortOrder") ?? "100"), 10);
+
+  if (typeof locationId !== "string") return actionError("invalid");
+  if (name.length < 2 || nameBn.length < 2) return actionError("location_missing");
+  if (!isOneOf(zone, KOLKATA_ZONES)) return actionError("invalid");
+  if (name.length > 80 || nameBn.length > 100 || district.length > 60) return actionError("invalid");
+
+  let boundaryGeoJson: import("@/lib/domain/constants").GeoJsonPolygon | null = null;
+  if (boundaryRaw) {
+    try {
+      const parsed = JSON.parse(boundaryRaw) as { type?: string; coordinates?: unknown };
+      if ((parsed.type === "Polygon" || parsed.type === "MultiPolygon") && Array.isArray(parsed.coordinates)) {
+        boundaryGeoJson = parsed as import("@/lib/domain/constants").GeoJsonPolygon;
+      } else {
+        return actionError("invalid");
+      }
+    } catch {
+      return actionError("invalid");
+    }
+  }
+
+  const db = await getDb();
+  const rows = await db.select().from(locations).where(eq(locations.id, locationId)).limit(1);
+  const existing = rows[0];
+  if (!existing) return actionError("not_found");
+
+  const sortOrder = Number.isFinite(sortRaw) && sortRaw >= 0 && sortRaw <= 9999 ? sortRaw : existing.sortOrder;
+
+  await db
+    .update(locations)
+    .set({
+      name,
+      nameBn,
+      aliases,
+      zone: zone as KolkataZone,
+      municipality,
+      district: district || "Kolkata",
+      centerLat: Number.isFinite(centerLatRaw) ? centerLatRaw : existing.centerLat,
+      centerLng: Number.isFinite(centerLngRaw) ? centerLngRaw : existing.centerLng,
+      boundaryGeoJson: boundaryRaw ? boundaryGeoJson : existing.boundaryGeoJson,
+      serviceEligible,
+      sortOrder,
+    })
+    .where(eq(locations.id, locationId));
+
+  await logAction(staff.id, "location_edit", "location", locationId, `${existing.name} -> ${name} (${zone})`);
+  revalidateAdmin();
+  revalidatePath("/onboarding");
+  revalidatePath("/me/edit");
+  revalidatePath("/me/preferences");
+  revalidatePath("/search");
+  return actionSuccess("location_updated");
+}
+
+export async function bulkImportLocationsAction(
+  _prevState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const staff = await requireStaff();
+  if (!staff) return actionError("forbidden");
+  const rawJson = String(formData.get("payload") ?? "").trim();
+  if (!rawJson) return actionError("invalid");
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(rawJson);
+  } catch {
+    return actionError("invalid_json");
+  }
+  if (!Array.isArray(parsed) || parsed.length === 0 || parsed.length > 200) {
+    return actionError("invalid");
+  }
+
+  const db = await getDb();
+  const existing = await db.select().from(locations);
+  const existingKeys = new Set(existing.map((l) => `${l.name.toLowerCase()}::${l.zone}`));
+  let nextSort = existing.reduce((max, l) => Math.max(max, l.sortOrder), 0) + 1;
+
+  let addedCount = 0;
+  for (const item of parsed) {
+    if (!item || typeof item !== "object") continue;
+    const rec = item as Record<string, unknown>;
+    const name = typeof rec.name === "string" ? rec.name.trim() : "";
+    const nameBn = typeof rec.nameBn === "string" ? rec.nameBn.trim() : "";
+    const zone = typeof rec.zone === "string" ? rec.zone.trim() : "";
+    const district = typeof rec.district === "string" ? rec.district.trim() : "Kolkata";
+    if (name.length < 2 || nameBn.length < 2 || !isOneOf(zone, KOLKATA_ZONES)) continue;
+    const key = `${name.toLowerCase()}::${zone}`;
+    if (existingKeys.has(key)) continue;
+    existingKeys.add(key);
+
+    await db.insert(locations).values({
+      name: name.slice(0, 80),
+      nameBn: nameBn.slice(0, 100),
+      zone: zone as KolkataZone,
+      district: (district || "Kolkata").slice(0, 60),
+      sortOrder: nextSort++,
+    });
+    addedCount += 1;
+  }
+
+  if (addedCount === 0) return actionError("nothing_added");
+  await logAction(staff.id, "location_bulk_import", "location", "bulk", `Imported ${addedCount} localities`);
+  revalidateAdmin();
+  revalidatePath("/onboarding");
+  revalidatePath("/me/edit");
+  revalidatePath("/me/preferences");
+  revalidatePath("/search");
+  return actionSuccess("locations_imported");
 }
 
 export async function updateTicketAction(
@@ -555,4 +701,139 @@ export async function updateUserRoleAction(
 
   revalidateAdmin();
   return actionSuccess("role_updated");
+}
+
+export async function updateUserStatusAction(
+  _prevState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const staff = await requireStaff();
+  if (!staff) return actionError("forbidden");
+  const userId = formData.get("userId");
+  const decision = formData.get("decision");
+  const reason = String(formData.get("reason") ?? "").trim().slice(0, 500);
+  if (
+    typeof userId !== "string" ||
+    (decision !== "suspend" && decision !== "ban" && decision !== "restore")
+  ) {
+    return actionError("invalid");
+  }
+  if (userId === staff.id) return actionError("cannot_change_self");
+
+  const db = await getDb();
+  const rows = await db.select().from(users).where(eq(users.id, userId)).limit(1);
+  const target = rows[0];
+  if (!target || target.status === "deleted") return actionError("not_found");
+
+  // Only full admins can suspend/ban/restore staff accounts.
+  if (target.role !== "member" && staff.role !== "admin") return actionError("forbidden");
+
+  if (target.role === "admin" && decision !== "restore") {
+    const adminCount = await db
+      .select({ value: count() })
+      .from(users)
+      .where(and(eq(users.role, "admin"), eq(users.status, "active"), ne(users.id, userId)));
+    if ((adminCount[0]?.value ?? 0) === 0) return actionError("last_admin");
+  }
+
+  const nextStatus = decision === "restore" ? "active" : decision === "ban" ? "banned" : "suspended";
+  await db.transaction(async (tx) => {
+    await tx.update(users).set({ status: nextStatus }).where(eq(users.id, userId));
+    if (decision !== "restore") {
+      await tx.delete(sessions).where(eq(sessions.userId, userId));
+    }
+  });
+
+  if (decision !== "restore") {
+    const profRows = await db.select({ id: profiles.id }).from(profiles).where(eq(profiles.userId, userId)).limit(1);
+    if (profRows[0]) {
+      await suspendProfileInternal(
+        staff.id,
+        profRows[0].id,
+        reason || (decision === "ban" ? "Account banned by moderation." : "Account suspended by moderation."),
+        `user_${decision}`,
+      );
+    } else {
+      await logAction(staff.id, `user_${decision}`, "user", userId, reason || null);
+    }
+  } else {
+    await logAction(staff.id, "user_restore", "user", userId, reason || null);
+    await notify({
+      userId,
+      type: "system",
+      titleBn: "অ্যাকাউন্ট পুনর্বহাল করা হয়েছে",
+      titleEn: "Account restored",
+      bodyBn: "আপনার অ্যাকাউন্ট আবার সক্রিয় করা হয়েছে।",
+      bodyEn: "Your account has been restored and is active again.",
+      link: "/home",
+    });
+  }
+
+  revalidateAdmin();
+  revalidatePath("/admin/verifications");
+  return actionSuccess("status_updated");
+}
+
+export async function reviewVerificationAction(
+  _prevState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const staff = await requireStaff();
+  if (!staff) return actionError("forbidden");
+  const verificationId = formData.get("verificationId");
+  const decision = formData.get("decision");
+  const notes = String(formData.get("notes") ?? "").trim().slice(0, 500);
+  if (typeof verificationId !== "string" || (decision !== "approve" && decision !== "reject")) {
+    return actionError("invalid");
+  }
+
+  const db = await getDb();
+  const rows = await db
+    .select({ verification: verifications, profile: profiles })
+    .from(verifications)
+    .innerJoin(profiles, eq(profiles.id, verifications.profileId))
+    .where(eq(verifications.id, verificationId))
+    .limit(1);
+  const row = rows[0];
+  if (!row) return actionError("not_found");
+
+  const nextStatus = decision === "approve" ? "approved" : "rejected";
+  await db
+    .update(verifications)
+    .set({
+      status: nextStatus,
+      notes: notes || row.verification.notes,
+      reviewedByUserId: staff.id,
+      reviewedAt: new Date(),
+    })
+    .where(eq(verifications.id, verificationId));
+
+  await logAction(
+    staff.id,
+    `verification_${decision}`,
+    "verification",
+    verificationId,
+    `${row.verification.type}: ${notes || nextStatus}`,
+  );
+
+  await notify({
+    userId: row.profile.userId,
+    type: "system",
+    titleBn: decision === "approve" ? "যাচাই অনুমোদিত হয়েছে" : "যাচাই প্রত্যাখ্যাত হয়েছে",
+    titleEn: decision === "approve" ? "Verification approved" : "Verification not approved",
+    bodyBn:
+      decision === "approve"
+        ? `আপনার ${row.verification.type} যাচাই সম্পন্ন হয়েছে।`
+        : notes || `আপনার ${row.verification.type} যাচাই অনুমোদিত হয়নি।`,
+    bodyEn:
+      decision === "approve"
+        ? `Your ${row.verification.type} verification has been approved.`
+        : notes || `Your ${row.verification.type} verification was not approved.`,
+    link: "/me",
+  });
+
+  revalidateAdmin();
+  revalidatePath("/admin/verifications");
+  revalidatePath(`/profiles/${row.profile.id}`);
+  return actionSuccess("verification_updated");
 }

@@ -5,6 +5,7 @@ import {
   ArrowUpRight,
   BadgeCheck,
   CheckCircle2,
+  Clock,
   Eye,
   HeartHandshake,
   ListChecks,
@@ -17,14 +18,16 @@ import {
 } from "lucide-react";
 import { and, asc, desc, eq, ne } from "drizzle-orm";
 import { getDb } from "@/db";
-import { locations, profilePhotos } from "@/db/schema";
+import { locations, profilePhotos, verifications } from "@/db/schema";
 import { PhotoManager } from "@/components/app/photo-manager";
 import { NoticeCard, PageHeader } from "@/components/app/profile-bits";
 import { ActionForm, ActionSubmit } from "@/components/ui/action-form";
 import { Badge, Card } from "@/components/ui/card";
+import { Input, Select } from "@/components/ui/form";
 import { buttonVariants } from "@/components/ui/button";
-import { confirmSettlementAction } from "@/app/actions/profile";
+import { confirmSettlementAction, submitVerificationAction } from "@/app/actions/profile";
 import { getViewer, locationLabel } from "@/lib/data/access";
+import { MAX_PHOTOS_PER_PROFILE } from "@/lib/domain/constants";
 import { calculateAge, formatDate } from "@/lib/format";
 import { getI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -37,7 +40,7 @@ export default async function MePage() {
   const { profile, prefs, location, user } = viewer;
   const db = await getDb();
 
-  const [photoRows, allLocations] = await Promise.all([
+  const [photoRows, allLocations, verificationRows] = await Promise.all([
     db
       .select({
         id: profilePhotos.id,
@@ -50,6 +53,11 @@ export default async function MePage() {
       .where(and(eq(profilePhotos.profileId, profile.id), ne(profilePhotos.status, "removed")))
       .orderBy(desc(profilePhotos.isPrimary), asc(profilePhotos.sortOrder)),
     db.select().from(locations),
+    db
+      .select()
+      .from(verifications)
+      .where(eq(verifications.profileId, profile.id))
+      .orderBy(desc(verifications.createdAt)),
   ]);
   const locMap = new Map(allLocations.map((row) => [row.id, row]));
   const locLabel = (id: string) => {
@@ -79,6 +87,12 @@ export default async function MePage() {
   const quickLinks = [
     { href: "/me/preferences", title: t.me.linkPreferences, desc: t.me.linkPreferencesDesc, icon: ListChecks },
     { href: "/me/privacy", title: t.me.linkPrivacy, desc: t.me.linkPrivacyDesc, icon: ShieldCheck },
+    {
+      href: "/me/recent",
+      title: isBn ? "সম্প্রতি দেখা প্রোফাইল" : "Recently viewed",
+      desc: isBn ? "আপনি যে প্রোফাইলগুলো দেখেছেন (ব্যক্তিগত)" : "Private list of profiles you opened",
+      icon: Clock,
+    },
     { href: "/family", title: t.me.linkFamily, desc: t.me.linkFamilyDesc, icon: UsersRound },
     { href: "/me/settings", title: t.me.linkSettings, desc: t.me.linkSettingsDesc, icon: Settings },
     { href: "/safety", title: t.me.linkSafety, desc: t.me.linkSafetyDesc, icon: HeartHandshake },
@@ -95,6 +109,9 @@ export default async function MePage() {
         subtitle={t.me.subtitle}
         actions={
           <>
+            <Link href="/me/biodata" className={buttonVariants({ variant: "outline", size: "sm" })}>
+              {isBn ? "বায়োডাটা" : "Biodata"}
+            </Link>
             <Link href={`/profiles/${profile.id}`} className={buttonVariants({ variant: "outline", size: "sm" })}>
               <Eye aria-hidden />
               {t.me.previewProfile}
@@ -180,10 +197,19 @@ export default async function MePage() {
             </div>
 
             <div className="mt-5">
-              <div className="flex items-baseline justify-between gap-3 text-sm">
-                <span className="font-semibold text-ink">
-                  {t.home.completeness.replace("{percent}", String(profile.completeness))}
-                </span>
+              <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
+                <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                  <span className="font-semibold text-ink">
+                    {isBn
+                      ? `প্রোফাইলের তথ্য: ${profile.completeness}%`
+                      : `Profile details: ${profile.completeness}%`}
+                  </span>
+                  <span className="text-xs font-medium text-muted">
+                    {isBn
+                      ? `ছবি: ${photos.length} / ${MAX_PHOTOS_PER_PROFILE}`
+                      : `Photographs: ${photos.length} of ${MAX_PHOTOS_PER_PROFILE}`}
+                  </span>
+                </div>
                 <Link href="/me/edit" className="text-xs font-bold text-ink underline decoration-mustard decoration-2 underline-offset-2">
                   {t.common.edit}
                 </Link>
@@ -260,6 +286,60 @@ export default async function MePage() {
                 </ActionSubmit>
               </ActionForm>
             </div>
+          </Card>
+
+          {/* Verifications */}
+          <Card className="p-5 sm:p-6">
+            <h2 className="font-editorial text-xl font-bold text-ink">
+              {isBn ? "পরিচয় ও তথ্য যাচাই" : "Trust & Verification"}
+            </h2>
+            <p className="mt-1 text-sm text-muted">
+              {isBn
+                ? "প্রতিটি যাচাই আলাদাভাবে দেখানো হয় — যেমন পরিচয়, শিক্ষা বা পেশা।"
+                : "Each badge reflects only the specific check completed — identity, photo, education, or profession."}
+            </p>
+            {verificationRows.length > 0 ? (
+              <div className="mt-4 flex flex-wrap gap-2">
+                {verificationRows.map((v) => (
+                  <Badge
+                    key={v.id}
+                    tone={v.status === "approved" ? "moss" : v.status === "rejected" ? "sindoor" : "mustard"}
+                  >
+                    {v.type}: {v.status}
+                  </Badge>
+                ))}
+              </div>
+            ) : null}
+            <ActionForm
+              action={submitVerificationAction}
+              showInline
+              messages={{
+                verification_submitted: isBn ? "যাচাইয়ের অনুরোধ পাঠানো হয়েছে।" : "Verification request submitted for review.",
+                already_pending: isBn ? "এই ধরনের যাচাই আগে থেকেই অপেক্ষমাণ।" : "A verification of this type is already pending.",
+                already_approved: isBn ? "এই ধরনের যাচাই ইতিমধ্যেই অনুমোদিত।" : "This verification is already approved.",
+                method_required: isBn ? "যাচাইয়ের তথ্য বা নথির বিবরণ লিখুন।" : "Please describe the verification method or reference.",
+                invalid: t.common.error,
+                unauthorized: t.common.error,
+              }}
+              className="mt-4 grid gap-2.5 sm:grid-cols-[160px_1fr_auto]"
+            >
+              <Select name="type" defaultValue="identity" className="h-10 text-xs">
+                <option value="identity">{isBn ? "পরিচয়পত্র" : "Identity"}</option>
+                <option value="photo">{isBn ? "সেলফি / ছবি" : "Selfie / Photo"}</option>
+                <option value="education">{isBn ? "শিক্ষাগত যোগ্যতা" : "Education"}</option>
+                <option value="profession">{isBn ? "পেশা" : "Profession"}</option>
+              </Select>
+              <Input
+                name="method"
+                required
+                maxLength={100}
+                placeholder={isBn ? "যেমন: আধার / পাসপোর্ট / ডিগ্রি / অফিস ইমেইল" : "e.g. Aadhaar / Passport / Degree / Work email"}
+                className="h-10 text-xs"
+              />
+              <ActionSubmit size="sm" variant="dark">
+                {isBn ? "অনুরোধ পাঠান" : "Submit"}
+              </ActionSubmit>
+            </ActionForm>
           </Card>
         </div>
 

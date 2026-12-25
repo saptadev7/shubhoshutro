@@ -1,6 +1,8 @@
 import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/auth";
 import { getActiveLocations, getViewer } from "@/lib/data/access";
+import { getI18n } from "@/lib/i18n";
+import { PhoneLinkForm } from "@/components/app/phone-link-form";
 import { OnboardingWizard } from "@/components/onboarding/onboarding-wizard";
 
 export const metadata = { title: "Create your profile" };
@@ -40,10 +42,17 @@ export default async function OnboardingPage() {
       livesInKolkata: p.livesInKolkata,
       currentLocalityId: p.currentLocalityId ?? "",
       currentCity: p.currentCity,
-      addressLine: p.addressLine ?? "",
-      addressLandmark: p.addressLandmark ?? "",
-      addressPincode: p.addressPincode ?? "",
+      currentState: p.currentState,
+      currentCountry: p.currentCountry,
+      currentDistrict: p.currentDistrict,
+      currentNeighbourhood: p.currentNeighbourhood,
+      currentPostalCode: p.currentPostalCode,
+      locationConfirmed: p.locationConfirmed,
+      hometownCity: p.hometownCity ?? "",
+      hometownState: p.hometownState ?? "",
+      hometownCountry: p.hometownCountry,
       willingToSettleInKolkata: p.willingToSettleInKolkata,
+      settlementIntention: p.settlementIntention,
       settlementTimeline: p.settlementTimeline,
       settlementAreaIds: p.settlementAreaIds,
       workLocation: p.workLocation ?? "",
@@ -66,6 +75,13 @@ export default async function OnboardingPage() {
       interests: p.interests,
       lifestyle: p.lifestyle ?? "",
       religiousPractices: p.religiousPractices ?? "",
+      gotra: p.gotra ?? "",
+      rashi: p.rashi ?? "",
+      nakshatra: p.nakshatra ?? "",
+      manglikStatus: p.manglikStatus ?? null,
+      birthTime: p.birthTime ?? "",
+      birthPlace: p.birthPlace ?? "",
+      horoscopeVisible: p.horoscopeVisible,
       preferences: {
         minAge: pref.minAge,
         maxAge: pref.maxAge,
@@ -85,13 +101,35 @@ export default async function OnboardingPage() {
     };
   }
 
+  const { locale } = await getI18n();
+  const isBn = locale === "bn";
+
   return (
-    <OnboardingWizard
-      locations={locationOptions}
-      initial={initial}
-      profileId={profileId}
-      isResume={Boolean(viewer)}
-      rejectionReason={viewer?.profile.rejectionReason ?? null}
-    />
+    <>
+      {!user.phoneVerifiedAt ? (
+        <div className="mx-auto mt-4 w-full max-w-4xl px-4 sm:px-6">
+          <div className="rounded-2xl border border-ink bg-mustard-soft/60 p-4 text-sm text-ink">
+            <p className="font-bold">
+              {isBn
+                ? "প্রোফাইল জমা দেওয়ার আগে আপনার মোবাইল নম্বর OTP দিয়ে যাচাই করা আবশ্যক।"
+                : "Mobile OTP verification is required before submitting your profile for review."}
+            </p>
+            <p className="mt-1 text-xs text-muted">
+              {isBn
+                ? "আপনার নম্বর কখনও প্রোফাইলে দেখানো হয় না। নিচে থেকে এখনই যাচাই করে নিতে পারেন।"
+                : "Your number is never shown publicly. You can verify it right here before finishing."}
+            </p>
+            <PhoneLinkForm hasPhone={Boolean(user.phone)} />
+          </div>
+        </div>
+      ) : null}
+      <OnboardingWizard
+        locations={locationOptions}
+        initial={initial}
+        profileId={profileId}
+        isResume={Boolean(viewer)}
+        rejectionReason={viewer?.profile.rejectionReason ?? null}
+      />
+    </>
   );
 }

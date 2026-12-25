@@ -14,7 +14,14 @@ export type GoogleProfile = {
 };
 
 function secret(): string {
-  return process.env.AUTH_SECRET || "shubhoshutro-local-development-secret-change-me";
+  const value = process.env.AUTH_SECRET;
+  if (value && value !== "change-me" && value !== "shubhoshutro-local-development-secret-change-me") {
+    return value;
+  }
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("A strong AUTH_SECRET must be set in production.");
+  }
+  return value || "shubhoshutro-local-development-secret-change-me";
 }
 
 export function isGoogleAuthConfigured(): boolean {

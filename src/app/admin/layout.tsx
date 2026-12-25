@@ -2,13 +2,14 @@ import Link from "next/link";
 import { ArrowLeft, LogOut, ShieldCheck } from "lucide-react";
 import { count, eq, inArray } from "drizzle-orm";
 import { getDb } from "@/db";
-import { profilePhotos, profiles, reports, supportTickets } from "@/db/schema";
+import { profilePhotos, profiles, reports, supportTickets, verifications } from "@/db/schema";
 import { AdminNav } from "@/components/admin/admin-nav";
 import { Logo } from "@/components/brand/logo";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { logoutAction } from "@/app/actions/auth";
 import { requireAdmin } from "@/lib/data/access";
 import { getI18n } from "@/lib/i18n";
+import { maskPhone } from "@/lib/format";
 
 export const metadata = {
   title: "Shubhoshutro Admin",
@@ -20,9 +21,10 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const { t } = await getI18n();
   const db = await getDb();
 
-  const [pendingProfiles, pendingPhotos, openReports, openTickets] = await Promise.all([
+  const [pendingProfiles, pendingPhotos, pendingVerifications, openReports, openTickets] = await Promise.all([
     db.select({ value: count() }).from(profiles).where(eq(profiles.status, "pending")),
     db.select({ value: count() }).from(profilePhotos).where(eq(profilePhotos.status, "pending")),
+    db.select({ value: count() }).from(verifications).where(eq(verifications.status, "pending")),
     db
       .select({ value: count() })
       .from(reports)
@@ -36,6 +38,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const counts = {
     profiles: pendingProfiles[0]?.value ?? 0,
     photos: pendingPhotos[0]?.value ?? 0,
+    verifications: pendingVerifications[0]?.value ?? 0,
     reports: openReports[0]?.value ?? 0,
     support: openTickets[0]?.value ?? 0,
   };
@@ -61,7 +64,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             </Link>
             <LanguageSwitcher />
             <span className="hidden max-w-36 truncate rounded-full border border-line bg-paper px-3 py-1.5 text-xs font-semibold text-ink md:inline-block">
-              {t.enums.role[user.role]} · +91 {user.phone}
+              {t.enums.role[user.role]} · {maskPhone(user.phone)}
             </span>
             <form action={logoutAction}>
               <button

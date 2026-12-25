@@ -134,6 +134,26 @@ export function normalizedPhone(input: string): string {
   return digits;
 }
 
+/** Masks a phone number for operational/admin surfaces; never returns a literal "null". */
+export function maskPhone(phone: string | null | undefined): string {
+  if (!phone) return "—";
+  const trimmed = phone.trim();
+  if (!trimmed) return "—";
+  if (trimmed.startsWith("deleted-")) return "Deleted";
+  const digits = normalizedPhone(trimmed);
+  if (digits.length < 6) return "••••";
+  return `+91 ${digits.slice(0, 2)}*** **${digits.slice(-3)}`;
+}
+
+/** Masks a free-form contact field when it is phone-like, otherwise returns it as entered. */
+export function maskContact(contact: string | null | undefined): string {
+  if (!contact) return "—";
+  const trimmed = contact.trim();
+  if (!trimmed) return "—";
+  if (/^[+\d\s()-]{7,40}$/.test(trimmed)) return maskPhone(trimmed);
+  return trimmed;
+}
+
 export function isValidIndianMobile(input: string): boolean {
   return /^[6-9]\d{9}$/.test(normalizedPhone(input));
 }

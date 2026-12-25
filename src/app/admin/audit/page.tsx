@@ -5,7 +5,7 @@ import { getDb } from "@/db";
 import { adminActions, users } from "@/db/schema";
 import { PageHeader } from "@/components/app/profile-bits";
 import { Badge, Card } from "@/components/ui/card";
-import { formatDate, formatRelativeTime } from "@/lib/format";
+import { formatDate, formatRelativeTime, maskPhone } from "@/lib/format";
 import { getI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -144,7 +144,7 @@ export default async function AdminAuditPage({
                       )}
                     </div>
                     <div className="text-xs text-muted lg:text-right">
-                      <p className="font-mono text-ink">+91 {row.adminPhone}</p>
+                      <p className="font-mono text-ink">{maskPhone(row.adminPhone)}</p>
                       <p className="mt-0.5 text-[11px]">{t.enums.role[row.adminRole]}</p>
                       <p className="mt-1 text-[11px]" title={formatDate(row.createdAt, locale, { dateStyle: "medium", timeStyle: "short" })}>
                         {formatRelativeTime(row.createdAt, locale)}

@@ -103,7 +103,7 @@ export const getActiveLocations = cache(async (): Promise<LocationRow[]> => {
   return db
     .select()
     .from(locations)
-    .where(eq(locations.isActive, true))
+    .where(and(eq(locations.isActive, true), eq(locations.serviceEligible, true)))
     .orderBy(locations.sortOrder, locations.name);
 });
 
@@ -209,6 +209,7 @@ export async function getCandidatePool(viewer: ViewerMatchInput): Promise<Candid
         ne(profiles.gender, viewer.gender),
         eq(profiles.status, "approved"),
         ne(profiles.visibility, "hidden"),
+        eq(profiles.availability, "actively_looking"),
         ne(profiles.id, viewer.profileId),
       ),
     );

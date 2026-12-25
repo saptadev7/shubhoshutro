@@ -34,9 +34,11 @@ import {
   locations,
   profilePhotos,
   profilePreferences,
+  profileViews,
   profiles,
   shortlists,
   users,
+  verifications,
 } from "@/db/schema";
 import { ActionForm, ActionSubmit } from "@/components/ui/action-form";
 import { Badge, Card } from "@/components/ui/card";
@@ -153,7 +155,7 @@ export default async function ProfileDetailPage({
   }
 
   // Relationship state
-  const [connectionRows, interestRows, shortlistRows, photoRows] = await Promise.all([
+  const [connectionRows, interestRows, shortlistRows, photoRows, approvedVerifications] = await Promise.all([
     isOwn
       ? Promise.resolve([])
       : db
@@ -190,7 +192,22 @@ export default async function ProfileDetailPage({
       .from(profilePhotos)
       .where(and(eq(profilePhotos.profileId, target.id), eq(profilePhotos.status, "approved")))
       .orderBy(desc(profilePhotos.isPrimary), asc(profilePhotos.sortOrder)),
+    db
+      .select({ type: verifications.type })
+      .from(verifications)
+      .where(and(eq(verifications.profileId, target.id), eq(verifications.status, "approved"))),
   ]);
+
+  if (!isOwn && !isStaff) {
+    const now = new Date();
+    await db
+      .insert(profileViews)
+      .values({ viewerProfileId: viewer.profile.id, targetProfileId: target.id, viewedAt: now })
+      .onConflictDoUpdate({
+        target: [profileViews.viewerProfileId, profileViews.targetProfileId],
+        set: { viewedAt: now },
+      });
+  }
 
   const activeConnection = connectionRows[0] ?? null;
   const isShortlisted = shortlistRows.length > 0;
@@ -460,6 +477,28 @@ export default async function ProfileDetailPage({
               {target.qualification ? <Badge>{t.enums.education[target.qualification]}</Badge> : null}
               {target.diet ? <Badge>{t.enums.diet[target.diet]}</Badge> : null}
               {target.community ? <Badge>{target.community}</Badge> : null}
+              {approvedVerifications.map((v) => (
+                <Badge key={v.type} tone="moss">
+                  <BadgeCheck className="size-3" aria-hidden />
+                  {v.type === "identity"
+                    ? isBn
+                      ? "পরিচয় যাচাইকৃত"
+                      : "Identity checked"
+                    : v.type === "photo"
+                      ? isBn
+                        ? "সেলফি যাচাইকৃত"
+                        : "Photo verified"
+                      : v.type === "education"
+                        ? isBn
+                          ? "শিক্ষা যাচাইকৃত"
+                          : "Education verified"
+                        : v.type === "profession"
+                          ? isBn
+                            ? "পেশা যাচাইকৃত"
+                            : "Profession verified"
+                          : v.type}
+                </Badge>
+              ))}
             </div>
           </Card>
 
@@ -648,6 +687,32 @@ export default async function ProfileDetailPage({
               <p className="mt-3 whitespace-pre-line text-sm leading-7 text-ink/80">{target.religiousPractices}</p>
             ) : null}
           </Card>
+
+          {(target.horoscopeVisible || isOwn) &&
+          (target.gotra || target.rashi || target.nakshatra || target.manglikStatus || target.birthTime || target.birthPlace) ? (
+            <Card className="p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="font-editorial text-lg font-bold text-ink">
+                  {isBn ? "জ্যোতিষ ও প্রথাগত তথ্য" : "Horoscope & Traditional Details"}
+                </h2>
+                {!target.horoscopeVisible ? (
+                  <Badge className="text-[10px]">
+                    {isBn ? "শুধু আপনার জন্য দৃশ্যমান" : "Private (only visible to you)"}
+                  </Badge>
+                ) : null}
+              </div>
+              <dl className="mt-3 grid gap-x-6 gap-y-2.5 sm:grid-cols-2">
+                {target.gotra ? <DetailRow label={isBn ? "গোত্র" : "Gotra"} value={target.gotra} /> : null}
+                {target.rashi ? <DetailRow label={isBn ? "রাশি" : "Rashi"} value={target.rashi} /> : null}
+                {target.nakshatra ? <DetailRow label={isBn ? "নক্ষত্র" : "Nakshatra"} value={target.nakshatra} /> : null}
+                {target.manglikStatus ? (
+                  <DetailRow label={isBn ? "মাঙ্গলিক অবস্থা" : "Manglik status"} value={target.manglikStatus.replace(/_/g, " ")} />
+                ) : null}
+                {target.birthTime ? <DetailRow label={isBn ? "জন্ম সময়" : "Birth time"} value={target.birthTime} /> : null}
+                {target.birthPlace ? <DetailRow label={isBn ? "জন্মস্থান" : "Birth place"} value={target.birthPlace} /> : null}
+              </dl>
+            </Card>
+          ) : null}
 
           {/* Stated partner preferences */}
           <Card className="p-5">

@@ -4,7 +4,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { and, eq, gt, isNull } from "drizzle-orm";
 import { getDb } from "@/db";
-import { managerInvites, profileManagers, profiles, shortlists } from "@/db/schema";
+import { familyActivityLogs, managerInvites, profileManagers, profiles, shortlists } from "@/db/schema";
 import { getSessionUser } from "@/lib/auth";
 import { getProfileAccess, getViewer } from "@/lib/data/access";
 import { notify } from "@/lib/data/notify";
@@ -214,6 +214,14 @@ export async function removeManagedShortlistAction(
     .delete(shortlists)
     .where(and(eq(shortlists.profileId, profileId), eq(shortlists.targetProfileId, targetProfileId)));
 
+  await db.insert(familyActivityLogs).values({
+    profileId,
+    actorUserId: user.id,
+    action: "removed_shortlist",
+    details: targetProfileId,
+  });
+
+  revalidatePath("/family");
   revalidatePath(`/manage/${profileId}/shortlist`);
   revalidatePath("/shortlist");
   return actionSuccess("shortlist_removed");

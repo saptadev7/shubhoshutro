@@ -22,6 +22,18 @@ export const SETTLEMENT_TIMELINES = [
 ] as const;
 export type SettlementTimeline = (typeof SETTLEMENT_TIMELINES)[number];
 
+export const SETTLEMENT_INTENTIONS = [
+  "yes_definitely",
+  "open_to_settling",
+  "not_sure",
+  "no_elsewhere",
+] as const;
+export type SettlementIntention = (typeof SETTLEMENT_INTENTIONS)[number];
+
+export type GeoJsonPolygon =
+  | { type: "Polygon"; coordinates: number[][][] }
+  | { type: "MultiPolygon"; coordinates: number[][][][] };
+
 export const KOLKATA_ZONES = [
   "south_kolkata",
   "central_kolkata",
@@ -35,6 +47,14 @@ export type KolkataZone = (typeof KOLKATA_ZONES)[number];
 
 export const PROFILE_VISIBILITIES = ["visible", "restricted", "hidden"] as const;
 export type ProfileVisibility = (typeof PROFILE_VISIBILITIES)[number];
+
+export const AVAILABILITY_STATUSES = [
+  "actively_looking",
+  "in_serious_discussions",
+  "temporarily_unavailable",
+  "found_partner",
+] as const;
+export type AvailabilityStatus = (typeof AVAILABILITY_STATUSES)[number];
 
 export const PHOTO_VISIBILITIES = ["all", "connections", "hidden"] as const;
 export type PhotoVisibility = (typeof PHOTO_VISIBILITIES)[number];
@@ -193,6 +213,22 @@ export type Caste = (typeof CASTES)[number];
 
 export const CASTE_PREFERENCES = ["any", ...CASTES] as const;
 export type CastePreference = (typeof CASTE_PREFERENCES)[number];
+
+export const MANGLIK_STATUSES = [
+  "non_manglik",
+  "manglik",
+  "partial",
+  "dont_know",
+  "prefer_not_to_say",
+] as const;
+export type ManglikStatus = (typeof MANGLIK_STATUSES)[number];
+
+export type NotificationPrefs = {
+  inApp: boolean;
+  email: boolean;
+  push: boolean;
+  hideLockScreenDetails: boolean;
+};
 
 export const INTEREST_NOTE_MAX = 300;
 export const MESSAGE_MAX = 1000;

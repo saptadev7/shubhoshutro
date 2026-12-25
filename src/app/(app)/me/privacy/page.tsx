@@ -5,10 +5,12 @@ import { Card } from "@/components/ui/card";
 import { NoticeCard, PageHeader } from "@/components/app/profile-bits";
 import {
   togglePauseAction,
+  updateAvailabilityAction,
   updatePhotoVisibilityAction,
   updateVisibilityAction,
 } from "@/app/actions/profile";
 import { requireViewer } from "@/lib/data/access";
+import { AVAILABILITY_STATUSES, type AvailabilityStatus } from "@/lib/domain/constants";
 import { getI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -146,6 +148,55 @@ export default async function PrivacyPage() {
               </label>
             ))}
             <div className="flex justify-end">
+              <ActionSubmit>
+                <Save aria-hidden />
+                {t.privacy.saveVisibility}
+              </ActionSubmit>
+            </div>
+          </ActionForm>
+        </Card>
+
+        {/* Availability status */}
+        <Card className="p-5 sm:p-6">
+          <div className="flex items-start gap-3">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-full border border-line bg-paper text-ink">
+              <Eye className="size-4.5" aria-hidden />
+            </span>
+            <div>
+              <h2 className="font-editorial text-xl font-bold text-ink">
+                {isBn ? "প্রোফাইলের বর্তমান অবস্থা" : "Search availability"}
+              </h2>
+              <p className="mt-1 text-sm leading-relaxed text-muted">
+                {isBn
+                  ? "আপনি এখন সক্রিয়ভাবে জীবনসঙ্গী খুঁজছেন নাকি বিরতি নিচ্ছেন তা জানান। বিরতি বা সঙ্গী পেয়ে গেলে প্রোফাইল অনুসন্ধানে দেখানো হবে না।"
+                  : "Let us know whether you are actively looking or taking a break. Unavailable profiles are hidden from discovery and search."}
+              </p>
+            </div>
+          </div>
+          <ActionForm action={updateAvailabilityAction} messages={messages} className="mt-5 space-y-2.5">
+            {AVAILABILITY_STATUSES.map((status) => {
+              const labels: Record<AvailabilityStatus, { en: string; bn: string }> = {
+                actively_looking: { en: "Actively looking", bn: "সক্রিয়ভাবে খুঁজছি" },
+                in_serious_discussions: { en: "In serious discussions", bn: "গুরুত্বপূর্ণ আলোচনায় আছি" },
+                temporarily_unavailable: { en: "Temporarily unavailable", bn: "সাময়িকভাবে অনুপলব্ধ" },
+                found_partner: { en: "Found a partner", bn: "জীবনসঙ্গী পেয়েছি" },
+              };
+              return (
+                <label key={status} className={radioClass}>
+                  <input
+                    type="radio"
+                    name="availability"
+                    value={status}
+                    defaultChecked={profile.availability === status}
+                    className="mt-0.5 size-4 shrink-0 accent-[#080808]"
+                  />
+                  <span className="text-sm font-semibold text-ink">
+                    {isBn ? labels[status].bn : labels[status].en}
+                  </span>
+                </label>
+              );
+            })}
+            <div className="flex justify-end pt-1">
               <ActionSubmit>
                 <Save aria-hidden />
                 {t.privacy.saveVisibility}

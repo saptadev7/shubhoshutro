@@ -199,8 +199,12 @@ async function main() {
       ...process.env,
       NODE_ENV: "production",
       DEMO_MODE: "true",
+      ALLOW_PGLITE_IN_PROD: "true",
       AUTH_SECRET: "smoke-test-secret-not-for-production-use",
       NEXT_PUBLIC_APP_URL: BASE,
+      // Keep the server on the same embedded PGlite DB as the prep above.
+      // An empty DATABASE_URL is preserved (not overridden by .env.local).
+      DATABASE_URL: "",
     },
     stdio: ["ignore", "pipe", "pipe"],
   });
@@ -265,6 +269,9 @@ async function main() {
     await get("/manifest.webmanifest");
     await get("/sw.js", { contentType: "javascript" });
     await get("/og-image.png", { contentType: "image/png" });
+    await get("/api/health", { expectText: '"ok":true' });
+    await get("/robots.txt", { contentType: "text/plain" });
+    await get("/sitemap.xml", { contentType: "xml" });
     await get("/home", { expect: 307 });
     await get("/admin", { expect: 307 });
     await get("/api/conversations/does-not-exist/messages", { expect: 401 });

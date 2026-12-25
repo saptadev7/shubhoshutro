@@ -48,9 +48,11 @@ export default async function LegalPage({ params }: LegalPageProps) {
         <h1 className="mt-3 font-editorial text-4xl font-bold leading-tight text-ink sm:text-5xl">{doc.title}</h1>
         <p className="mt-4 text-base leading-relaxed text-muted">{doc.intro}</p>
 
-        <Alert tone="warning" className="mt-6">
-          {t.legal.draftNotice}
-        </Alert>
+        {t.legal.draftNotice ? (
+          <Alert tone="warning" className="mt-6">
+            {t.legal.draftNotice}
+          </Alert>
+        ) : null}
 
         <div className="mt-10 space-y-9">
           {doc.sections.map((section) => (

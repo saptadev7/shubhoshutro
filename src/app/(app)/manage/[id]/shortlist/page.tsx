@@ -131,21 +131,19 @@ export default async function ManageShortlistPage({ params }: { params: Promise<
               ? locLabel(item.currentLocalityId) || item.currentCity || (isBn ? "কলকাতা" : "Kolkata")
               : item.currentCity || (isBn ? "কলকাতার বাইরে" : "Outside Kolkata");
             return (
-              <div key={item.id} className="flex flex-col gap-2">
-                <Link href={`/profiles/${item.id}`} className="block flex-1">
-                  <ProfileCard
-                    profileId={item.id}
-                    displayName={item.displayName}
-                    age={calculateAge(item.dateOfBirth)}
-                    localityLabel={localityLabel}
-                    occupation={item.occupation}
-                    employer={item.employer}
-                    qualificationLabel={item.qualification ? t.enums.education[item.qualification] : null}
-                    primaryPhotoId={photo}
-                    areas={item.settlementAreaIds.map(locLabel).filter(Boolean)}
-                    className="h-full"
-                  />
-                </Link>
+              <div key={item.id} className="flex min-w-0 flex-col gap-2">
+                <ProfileCard
+                  profileId={item.id}
+                  displayName={item.displayName}
+                  age={calculateAge(item.dateOfBirth)}
+                  localityLabel={localityLabel}
+                  occupation={item.occupation}
+                  employer={item.employer}
+                  qualificationLabel={item.qualification ? t.enums.education[item.qualification] : null}
+                  primaryPhotoId={photo}
+                  areas={item.settlementAreaIds.map(locLabel).filter(Boolean)}
+                  className="flex-1"
+                />
                 <ActionForm action={removeManagedShortlistAction} messages={messages}>
                   <input type="hidden" name="profileId" value={p.id} />
                   <input type="hidden" name="targetProfileId" value={item.id} />

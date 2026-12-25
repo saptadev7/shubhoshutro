@@ -103,6 +103,7 @@ export function ChatClient({
   const [menuOpen, setMenuOpen] = useState(false);
   const [unmatchOpen, setUnmatchOpen] = useState(false);
   const [unmatching, setUnmatching] = useState(false);
+  const [shareConfirmOpen, setShareConfirmOpen] = useState(false);
   const [, startTransition] = useTransition();
 
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -288,12 +289,7 @@ export function ChatClient({
 
   const shareContact = async () => {
     if (ended || sharing || hasSharedContact) return;
-    const ok = window.confirm(
-      isBn
-        ? "আপনার নম্বর শুধু এই চ্যাটে দেখা যাবে। আপনার নম্বর শেয়ার করতে চান?"
-        : "Your number will appear only in this chat. Share your number?",
-    );
-    if (!ok) return;
+    setShareConfirmOpen(false);
     setSharing(true);
     try {
       const response = await fetch(`/api/conversations/${conversationId}/messages`, {
@@ -613,7 +609,7 @@ export function ChatClient({
                 {t.chat.contactShareLabel}
               </span>
             ) : (
-              <Button type="button" variant="outline" size="xs" onClick={() => void shareContact()} disabled={sharing}>
+              <Button type="button" variant="outline" size="xs" onClick={() => setShareConfirmOpen(true)} disabled={sharing}>
                 {sharing ? <Loader2 className="animate-spin" aria-hidden /> : <Phone aria-hidden />}
                 {sharing ? t.chat.sharingContact : t.chat.shareContact}
               </Button>
@@ -674,6 +670,28 @@ export function ChatClient({
           <Button type="button" variant="danger" onClick={() => void confirmUnmatch()} disabled={unmatching}>
             {unmatching ? <Loader2 className="animate-spin" aria-hidden /> : <UserX aria-hidden />}
             {t.chat.unmatch}
+          </Button>
+        </div>
+      </DialogPopup>
+
+      <DialogPopup
+        open={shareConfirmOpen}
+        onOpenChange={setShareConfirmOpen}
+        title={t.chat.shareContact}
+        description={
+          isBn
+            ? "আপনার মোবাইল নম্বর কেবল এই চ্যাটে দেখা যাবে এবং অপর পক্ষ তা সংরক্ষণ করতে পারবেন।"
+            : "Your mobile number will appear only in this chat, and the other member will be able to see and retain it."
+        }
+        closeLabel={t.common.close}
+      >
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <Button type="button" variant="ghost" onClick={() => setShareConfirmOpen(false)} disabled={sharing}>
+            {t.common.cancel}
+          </Button>
+          <Button type="button" variant="primary" onClick={() => void shareContact()} disabled={sharing}>
+            {sharing ? <Loader2 className="animate-spin" aria-hidden /> : <Phone aria-hidden />}
+            {t.chat.shareContact}
           </Button>
         </div>
       </DialogPopup>

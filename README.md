@@ -22,7 +22,7 @@ The product model, workflows, and design decisions are documented in [docs/resea
 - **Icons:** lucide-react; Radix primitives for dialogs/menus/selects
 - **Tests:** Vitest (unit tests for matching, safety, validation, formatting) plus an end-to-end smoke script (`pnpm smoke`)
 
-Fonts: Inter (English UI), Noto Sans Bengali (Bengali UI), Noto Serif Bengali (editorial headings). The wordmark is the supplied Alinur-based SVG (`public/brand/`); the গাঁটছড়া symbol is still pending and a temporary knot mark is used.
+Fonts: Inter (English UI), Noto Sans Bengali (Bengali UI), Noto Serif Bengali (editorial headings). The wordmark is the supplied Alinur-based SVG (`public/brand/`); the গাঁটছড়া knot symbol is in `public/icons/mark.svg` and rebuilt across all app icons and `public/og-image.png` via `scripts/build-brand-assets.mts`.
 
 ## Getting started
 
@@ -94,8 +94,8 @@ Unit tests (Vitest): `pnpm test` — 54 tests across matching, safety, validatio
 
 End-to-end smoke test: `pnpm build && pnpm smoke`. It starts the production server on port 3417 (override with `SMOKE_PORT`), creates short-lived sessions for the seeded demo accounts, and probes public/member/manager/admin routes and API endpoints. Temporary sessions and the temporary manager row are removed afterwards; database data is otherwise untouched.
 
-## Known limitations / follow-ups
+## Launch checklist notes
 
-- The final গাঁটছড়া symbol has not been supplied; a temporary knot mark is used until then.
-- Legal pages (`/legal/*`) and the consent version constant are drafts and must be reviewed by Indian counsel.
-- Real SMS (MSG91) credentials, a production domain, and Play Store listing assets are pending.
+- Brand icons (`public/icons/icon.svg`, `maskable.svg`, PNGs, `src/app/icon.png`) and `public/og-image.png` are generated from `public/icons/mark.svg`.
+- Legal pages (`/legal/*`) and consent (`2026-12-v1`) should be reviewed by Indian counsel before opening public registration.
+- Production SMS (MSG91 / 2Factor / Twilio + TRAI DLT), custom domain DNS, and Play Store / TWA SHA-256 fingerprint (`public/.well-known/assetlinks.json`) require live account credentials.

@@ -14,19 +14,23 @@ import {
   uniqueIndex,
 } from "drizzle-orm/pg-core";
 import type {
+  AvailabilityStatus,
   ConnectionStatus,
   Diet,
   EducationLevel,
   EmploymentType,
   FamilyType,
   Gender,
+  GeoJsonPolygon,
   Habit,
   IncomeRange,
   InterestStatus,
   Locale,
   ManagerPermission,
+  ManglikStatus,
   MaritalStatus,
   MessageKind,
+  NotificationPrefs,
   NotificationType,
   PhotoStatus,
   PhotoVisibility,
@@ -34,6 +38,7 @@ import type {
   ProfileVisibility,
   ReportCategory,
   ReportStatus,
+  SettlementIntention,
   SettlementTimeline,
   TicketCategory,
   TicketStatus,
@@ -69,6 +74,10 @@ export const users = pgTable(
     role: text("role").$type<UserRole>().default("member").notNull(),
     status: text("status").$type<UserStatus>().default("active").notNull(),
     locale: text("locale").$type<Locale>().default("bn").notNull(),
+    notificationPrefs: jsonb("notification_prefs")
+      .$type<NotificationPrefs>()
+      .default({ inApp: true, email: false, push: false, hideLockScreenDetails: true })
+      .notNull(),
     lastActiveAt: timestamp("last_active_at", { withTimezone: true }).defaultNow().notNull(),
     createdAt: createdAt(),
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
@@ -115,8 +124,14 @@ export const locations = pgTable(
     id: id(),
     name: text("name").notNull(),
     nameBn: text("name_bn").notNull(),
+    aliases: jsonb("aliases").$type<string[]>().default([]).notNull(),
     zone: text("zone").notNull(),
+    municipality: text("municipality"),
     district: text("district").notNull(),
+    centerLat: real("center_lat"),
+    centerLng: real("center_lng"),
+    boundaryGeoJson: jsonb("boundary_geojson").$type<GeoJsonPolygon | null>(),
+    serviceEligible: boolean("service_eligible").default(true).notNull(),
     isActive: boolean("is_active").default(true).notNull(),
     sortOrder: integer("sort_order").default(0).notNull(),
     createdAt: createdAt(),
@@ -154,12 +169,25 @@ export const profiles = pgTable(
       onDelete: "set null",
     }),
     currentCity: text("current_city").default("Kolkata").notNull(),
+    currentState: text("current_state"),
+    currentCountry: text("current_country").default("India").notNull(),
+    currentDistrict: text("current_district"),
+    currentNeighbourhood: text("current_neighbourhood"),
+    currentPostalCode: text("current_postal_code"),
+    locationConfirmed: boolean("location_confirmed").default(false).notNull(),
+    hometownCity: text("hometown_city"),
+    hometownState: text("hometown_state"),
+    hometownCountry: text("hometown_country").default("India").notNull(),
     addressLine: text("address_line"),
     addressLandmark: text("address_landmark"),
     addressPincode: text("address_pincode"),
     locationLat: real("location_lat"),
     locationLng: real("location_lng"),
     willingToSettleInKolkata: boolean("willing_to_settle_in_kolkata").default(false).notNull(),
+    settlementIntention: text("settlement_intention")
+      .$type<SettlementIntention>()
+      .default("yes_definitely")
+      .notNull(),
     settlementTimeline: text("settlement_timeline")
       .$type<SettlementTimeline>()
       .default("already_in_kolkata")
@@ -185,8 +213,19 @@ export const profiles = pgTable(
     interests: jsonb("interests").$type<string[]>().default([]).notNull(),
     lifestyle: text("lifestyle"),
     religiousPractices: text("religious_practices"),
+    gotra: text("gotra"),
+    rashi: text("rashi"),
+    nakshatra: text("nakshatra"),
+    manglikStatus: text("manglik_status").$type<ManglikStatus>(),
+    birthTime: text("birth_time"),
+    birthPlace: text("birth_place"),
+    horoscopeVisible: boolean("horoscope_visible").default(false).notNull(),
     photoVisibility: text("photo_visibility").$type<PhotoVisibility>().default("all").notNull(),
     visibility: text("visibility").$type<ProfileVisibility>().default("visible").notNull(),
+    availability: text("availability")
+      .$type<AvailabilityStatus>()
+      .default("actively_looking")
+      .notNull(),
     status: text("status").$type<ProfileStatus>().default("draft").notNull(),
     completeness: integer("completeness").default(0).notNull(),
     lastSettlementConfirmedAt: timestamp("last_settlement_confirmed_at", { withTimezone: true }),
@@ -586,4 +625,38 @@ export const savedSearches = pgTable(
     createdAt: createdAt(),
   },
   (t) => [index("saved_searches_profile_idx").on(t.profileId)],
+);
+
+export const profileViews = pgTable(
+  "profile_views",
+  {
+    viewerProfileId: text("viewer_profile_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    targetProfileId: text("target_profile_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    viewedAt: timestamp("viewed_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.viewerProfileId, t.targetProfileId] }),
+    index("profile_views_viewer_idx").on(t.viewerProfileId, t.viewedAt),
+  ],
+);
+
+export const familyActivityLogs = pgTable(
+  "family_activity_logs",
+  {
+    id: id(),
+    profileId: text("profile_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    actorUserId: text("actor_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    action: text("action").notNull(),
+    details: text("details"),
+    createdAt: createdAt(),
+  },
+  (t) => [index("family_activity_profile_idx").on(t.profileId, t.createdAt)],
 );

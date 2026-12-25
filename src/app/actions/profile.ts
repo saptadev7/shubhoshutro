@@ -5,10 +5,12 @@ import { and, eq, ne } from "drizzle-orm";
 import { getDb } from "@/db";
 import {
   consentRecords,
+  familyActivityLogs,
   mediaObjects,
   profilePhotos,
   profilePreferences,
   profiles,
+  verifications,
 } from "@/db/schema";
 import { getSessionUser } from "@/lib/auth";
 import { getAllLocations, getProfileAccess, getViewer, type ProfileRow } from "@/lib/data/access";
@@ -19,10 +21,14 @@ import {
 } from "@/lib/action-state";
 import { computeCompleteness } from "@/lib/domain/matching";
 import {
+  AVAILABILITY_STATUSES,
   isOneOf,
   PHOTO_VISIBILITIES,
+  VERIFICATION_TYPES,
+  type AvailabilityStatus,
   type PhotoVisibility,
   type ProfileVisibility,
+  type VerificationType,
 } from "@/lib/domain/constants";
 import {
   isValidDateOfBirth,
@@ -32,7 +38,7 @@ import {
   type ProfilePayload,
 } from "@/lib/validation";
 
-const CONSENT_VERSION = "2026-12-draft";
+const CONSENT_VERSION = "2026-12-v1";
 
 function revalidateProfileSurfaces(profileId?: string) {
   for (const path of [
@@ -97,6 +103,9 @@ export async function saveProfileAction(
 
   const wantsSubmit = Boolean(options.submit && isOwner);
   if (wantsSubmit) {
+    if (!user.phoneVerifiedAt) {
+      return actionError("phone_verification_required");
+    }
     if (!isValidDateOfBirth(data.dateOfBirth)) {
       return actionError("incomplete", "dateOfBirth");
     }
@@ -189,12 +198,27 @@ export async function saveProfileAction(
     livesInKolkata: data.livesInKolkata,
     currentLocalityId: data.livesInKolkata ? currentLocalityId : currentLocalityId,
     currentCity: data.livesInKolkata ? data.currentCity ?? "Kolkata" : data.currentCity ?? "Outside Kolkata",
-    addressLine: data.addressLine,
-    addressLandmark: data.addressLandmark,
-    addressPincode: data.addressPincode,
-    locationLat: data.locationLat,
-    locationLng: data.locationLng,
-    willingToSettleInKolkata: data.willingToSettleInKolkata,
+    currentState: data.currentState ?? (data.livesInKolkata ? "West Bengal" : null),
+    currentCountry: data.currentCountry || "India",
+    currentDistrict: data.currentDistrict,
+    currentNeighbourhood: data.currentNeighbourhood,
+    currentPostalCode: data.currentPostalCode,
+    locationConfirmed: data.locationConfirmed,
+    hometownCity: data.hometownCity,
+    hometownState: data.hometownState,
+    hometownCountry: data.hometownCountry || "India",
+    addressLine: null,
+    addressLandmark: null,
+    addressPincode: null,
+    locationLat: null,
+    locationLng: null,
+    willingToSettleInKolkata:
+      data.settlementIntention === "no_elsewhere"
+        ? false
+        : data.settlementIntention === "yes_definitely" || data.settlementIntention === "open_to_settling"
+          ? true
+          : data.willingToSettleInKolkata,
+    settlementIntention: data.settlementIntention,
     settlementTimeline: data.settlementTimeline,
     settlementAreaIds,
     workLocation: data.workLocation,
@@ -217,6 +241,13 @@ export async function saveProfileAction(
     interests: data.interests,
     lifestyle: data.lifestyle,
     religiousPractices: data.religiousPractices,
+    gotra: data.gotra,
+    rashi: data.rashi,
+    nakshatra: data.nakshatra,
+    manglikStatus: data.manglikStatus,
+    birthTime: data.birthTime,
+    birthPlace: data.birthPlace,
+    horoscopeVisible: data.horoscopeVisible,
     completeness,
     status,
     rejectionReason,
@@ -237,7 +268,6 @@ export async function saveProfileAction(
         ...coreValues,
         userId: user.id,
         createdByUserId: user.id,
-        status: "draft",
       })
       .returning({ id: profiles.id });
     profileId = inserted[0].id;
@@ -271,6 +301,16 @@ export async function saveProfileAction(
       { userId: user.id, type: "terms", version: CONSENT_VERSION, metadata: { source: "profile_submission" } },
       { userId: user.id, type: "privacy", version: CONSENT_VERSION, metadata: { source: "profile_submission" } },
     ]);
+  }
+
+  if (!isOwner) {
+    await db.insert(familyActivityLogs).values({
+      profileId,
+      actorUserId: user.id,
+      action: "edited_profile",
+      details: "Updated profile details or partner preferences",
+    });
+    revalidatePath("/family");
   }
 
   revalidateProfileSurfaces(profileId);
@@ -382,16 +422,46 @@ export async function togglePauseAction(
   if (action === "pause") {
     await db
       .update(profiles)
-      .set({ visibility: "hidden", updatedAt: new Date() })
+      .set({ visibility: "hidden", availability: "temporarily_unavailable", updatedAt: new Date() })
       .where(eq(profiles.id, viewer.profile.id));
   } else if (action === "resume") {
     await db
       .update(profiles)
-      .set({ visibility: "visible", lastSettlementConfirmedAt: new Date(), updatedAt: new Date() })
+      .set({
+        visibility: "visible",
+        availability: "actively_looking",
+        lastSettlementConfirmedAt: new Date(),
+        updatedAt: new Date(),
+      })
       .where(eq(profiles.id, viewer.profile.id));
   } else {
     return actionError("invalid");
   }
+  revalidatePrivacy(viewer.profile.id);
+  return actionSuccess("privacy_saved");
+}
+
+export async function updateAvailabilityAction(
+  _prevState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const viewer = await getViewer();
+  if (!viewer) return actionError("unauthorized");
+  const value = formData.get("availability");
+  if (!isOneOf(value, AVAILABILITY_STATUSES)) return actionError("invalid");
+
+  const nextAvailability = value as AvailabilityStatus;
+  const db = await getDb();
+  await db
+    .update(profiles)
+    .set({
+      availability: nextAvailability,
+      visibility: nextAvailability === "actively_looking" ? "visible" : "hidden",
+      ...(nextAvailability === "actively_looking" ? { lastSettlementConfirmedAt: new Date() } : {}),
+      updatedAt: new Date(),
+    })
+    .where(eq(profiles.id, viewer.profile.id));
+
   revalidatePrivacy(viewer.profile.id);
   return actionSuccess("privacy_saved");
 }
@@ -491,4 +561,40 @@ export async function makePrimaryPhotoAction(
   revalidatePath(`/profiles/${viewer.profile.id}`);
   revalidatePath("/home");
   return actionSuccess("primary_set");
+}
+
+export async function submitVerificationAction(
+  _prevState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const viewer = await getViewer();
+  if (!viewer) return actionError("unauthorized");
+  const type = formData.get("type");
+  const method = String(formData.get("method") ?? "").trim().slice(0, 100);
+  const notes = String(formData.get("notes") ?? "").trim().slice(0, 400);
+  if (!isOneOf(type, VERIFICATION_TYPES) || type === "phone") return actionError("invalid");
+  if (!method) return actionError("method_required");
+
+  const db = await getDb();
+  const existing = await db
+    .select({ id: verifications.id, status: verifications.status })
+    .from(verifications)
+    .where(and(eq(verifications.profileId, viewer.profile.id), eq(verifications.type, type as VerificationType)))
+    .limit(1);
+
+  if (existing[0]?.status === "pending") return actionError("already_pending");
+  if (existing[0]?.status === "approved") return actionError("already_approved");
+
+  await db.insert(verifications).values({
+    profileId: viewer.profile.id,
+    type: type as VerificationType,
+    status: "pending",
+    method,
+    notes: notes || null,
+  });
+
+  revalidatePath("/me");
+  revalidatePath("/admin/verifications");
+  revalidatePath("/admin");
+  return actionSuccess("verification_submitted");
 }

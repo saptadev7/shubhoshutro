@@ -3,6 +3,8 @@ import { redirect } from "next/navigation";
 import {
   ArrowLeft,
   BadgeCheck,
+  Bell,
+  Download,
   FileText,
   Globe,
   Info,
@@ -17,9 +19,10 @@ import { ActionForm, ActionSubmit } from "@/components/ui/action-form";
 import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/form";
 import { PageHeader } from "@/components/app/profile-bits";
+import { PhoneLinkForm } from "@/components/app/phone-link-form";
 import { logoutAction, logoutEverywhereAction } from "@/app/actions/auth";
 import { changeLocaleAction } from "@/app/actions/locale";
-import { deleteAccountAction } from "@/app/actions/settings";
+import { deleteAccountAction, updateNotificationPrefsAction } from "@/app/actions/settings";
 import { requireViewer } from "@/lib/data/access";
 import { formatDate } from "@/lib/format";
 import { getI18n } from "@/lib/i18n";
@@ -72,8 +75,8 @@ export default async function SettingsPage() {
     privacy: isBn ? "গোপনীয়তা নীতি" : "Privacy Policy",
     guidelines: isBn ? "কমিউনিটি নির্দেশিকা" : "Community Guidelines",
     legalDraft: isBn
-      ? "এই নথিগুলো এখন খসড়া এবং প্রকাশের আগে ভারতীয় আইনজীবীর পর্যালোচনার পর চূড়ান্ত করা হবে।"
-      : "These documents are drafts and will be finalised after review by an Indian lawyer before launch.",
+      ? "সদস্যদের জন্য ব্যবহারের শর্তাবলি, গোপনীয়তা নীতি এবং কমিউনিটি নির্দেশিকা এখানে পড়তে পারেন।"
+      : "Review our Terms of Use, Privacy Policy, and Community Guidelines.",
     dangerTitle: isBn ? "অ্যাকাউন্ট মুছে ফেলা" : "Delete your account",
     dangerDesc: isBn
       ? "অ্যাকাউন্ট মুছে ফেললে আপনার প্রোফাইল, ছবি, আগ্রহ ও কথোপকথন স্থায়ীভাবে মুছে যাবে এবং অন্যরা আপনার প্রোফাইল আর দেখতে পাবে না। এই কাজটি ফিরিয়ে আনা যায় না।"
@@ -168,8 +171,10 @@ export default async function SettingsPage() {
             <div className="rounded-2xl border border-line bg-paper/50 p-4">
               <dt className="text-[11px] font-semibold uppercase tracking-wide text-muted">{copy.phoneLabel}</dt>
               <dd className="mt-1 flex flex-wrap items-center gap-2">
-                <span className="text-base font-bold tabular-nums text-ink">+91 {user.phone}</span>
-                {user.phoneVerifiedAt ? (
+                <span className="text-base font-bold tabular-nums text-ink">
+                  {user.phone ? `+91 ${user.phone}` : isBn ? "যুক্ত করা হয়নি" : "Not linked"}
+                </span>
+                {user.phone && user.phoneVerifiedAt ? (
                   <span className="inline-flex items-center gap-1 rounded-full border border-moss/25 bg-moss-soft px-2 py-0.5 text-[10px] font-semibold text-moss">
                     <BadgeCheck className="size-3" aria-hidden />
                     {copy.verified}
@@ -181,6 +186,7 @@ export default async function SettingsPage() {
                 )}
               </dd>
               <p className="mt-1.5 text-xs leading-relaxed text-muted">{copy.phoneNote}</p>
+              <PhoneLinkForm hasPhone={Boolean(user.phone)} />
             </div>
             <div className="rounded-2xl border border-line bg-paper/50 p-4">
               <dt className="text-[11px] font-semibold uppercase tracking-wide text-muted">{copy.joinedLabel}</dt>
@@ -204,6 +210,61 @@ export default async function SettingsPage() {
               </div>
             </div>
           </dl>
+        </Card>
+
+        {/* Notifications */}
+        <Card className="p-5 sm:p-6">
+          <div className="flex items-start gap-3">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-full border border-line bg-paper text-ink">
+              <Bell className="size-4.5" aria-hidden />
+            </span>
+            <div>
+              <h2 className="font-editorial text-xl font-bold text-ink">
+                {isBn ? "নোটিফিকেশন পছন্দ" : "Notification preferences"}
+              </h2>
+              <p className="mt-1 text-sm leading-relaxed text-muted">
+                {isBn
+                  ? "কীভাবে এবং কী ধরনের সতর্কতা পেতে চান তা নিয়ন্ত্রণ করুন।"
+                  : "Control how you receive alerts and protect lock-screen privacy."}
+              </p>
+            </div>
+          </div>
+          <ActionForm
+            action={updateNotificationPrefsAction}
+            messages={{
+              prefs_saved: isBn ? "নোটিফিকেশন পছন্দ সংরক্ষিত হয়েছে।" : "Notification preferences saved.",
+              unauthorized: t.common.error,
+            }}
+            className="mt-5 space-y-3"
+          >
+            <Checkbox
+              name="inApp"
+              defaultChecked={user.notificationPrefs?.inApp ?? true}
+              label={isBn ? "অ্যাপের ভেতরে নোটিফিকেশন" : "In-app notifications"}
+            />
+            <Checkbox
+              name="push"
+              defaultChecked={user.notificationPrefs?.push ?? false}
+              label={isBn ? "ডিভাইস পুশ নোটিফিকেশন" : "Browser / device push notifications"}
+            />
+            <Checkbox
+              name="email"
+              defaultChecked={user.notificationPrefs?.email ?? false}
+              label={isBn ? "ইমেইল সারাংশ ও জরুরি আপডেট" : "Email updates for new matches & messages"}
+            />
+            <Checkbox
+              name="hideLockScreenDetails"
+              defaultChecked={user.notificationPrefs?.hideLockScreenDetails ?? true}
+              label={
+                isBn
+                  ? "লক-স্ক্রিন প্রিভিউতে প্রেরকের নাম ও ব্যক্তিগত তথ্য গোপন রাখুন"
+                  : "Hide sender names and sensitive profile details in lock-screen previews"
+              }
+            />
+            <div className="flex justify-end pt-1">
+              <ActionSubmit size="sm">{t.common.save}</ActionSubmit>
+            </div>
+          </ActionForm>
         </Card>
 
         {/* Sessions */}
@@ -274,6 +335,21 @@ export default async function SettingsPage() {
               </li>
             ))}
           </ul>
+          <div className="mt-4 flex flex-col gap-2 rounded-2xl border border-line bg-paper/40 p-4 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-xs leading-relaxed text-muted">
+              {isBn
+                ? "আপনার অ্যাকাউন্ট, প্রোফাইল ও কার্যকলাপের ব্যক্তিগত তথ্য JSON হিসেবে ডাউনলোড করুন।"
+                : "Download a copy of your account, profile, and activity data as JSON."}
+            </p>
+            <a
+              href="/api/me/export"
+              download="shubhoshutro-my-data.json"
+              className="inline-flex h-9 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full border border-line-strong bg-shankha px-4 text-xs font-semibold text-ink transition-colors hover:border-ink hover:bg-paper"
+            >
+              <Download className="size-3.5" aria-hidden />
+              {isBn ? "আমার তথ্য ডাউনলোড করুন" : "Download my data"}
+            </a>
+          </div>
         </Card>
 
         {/* Danger zone */}

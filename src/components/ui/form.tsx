@@ -17,7 +17,7 @@ export function Select({ className, children, ...props }: React.SelectHTMLAttrib
     <select
       className={cn(
         controlBase,
-        "h-11 appearance-none bg-[length:16px] bg-[right_0.85rem_center] bg-no-repeat pr-9",
+        "h-11 appearance-none [-webkit-appearance:none] [-moz-appearance:none] bg-[length:16px] bg-[right_0.85rem_center] bg-no-repeat pr-9",
         className,
       )}
       style={{

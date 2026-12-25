@@ -178,7 +178,7 @@ export default async function SafetyPage() {
                 name="contact"
                 inputMode="tel"
                 maxLength={40}
-                defaultValue={`+91 ${user.phone}`}
+                defaultValue={user.phone ? `+91 ${user.phone}` : ""}
               />
             </Field>
             <div className="flex justify-end">

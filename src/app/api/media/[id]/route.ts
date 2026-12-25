@@ -1,9 +1,17 @@
 import { NextResponse } from "next/server";
-import { eq } from "drizzle-orm";
+import { and, eq, or } from "drizzle-orm";
 import { getDb } from "@/db";
-import { mediaObjects, profilePhotos, profiles } from "@/db/schema";
+import {
+  blocks,
+  locations,
+  mediaObjects,
+  profilePhotos,
+  profilePreferences,
+  profiles,
+} from "@/db/schema";
 import { getSessionUser } from "@/lib/auth";
-import { isActiveConnection } from "@/lib/data/access";
+import { defaultPreferences, isActiveConnection, toMatchProfile } from "@/lib/data/access";
+import { passesVisibilityFilters } from "@/lib/domain/matching";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -34,16 +42,60 @@ export async function GET(_request: Request, context: RouteContext) {
     row.profile.status === "approved" &&
     row.profile.visibility !== "hidden"
   ) {
-    if (row.profile.photoVisibility === "all") {
-      allowed = true;
-    } else if (row.profile.photoVisibility === "connections") {
-      const own = await db
-        .select({ id: profiles.id })
-        .from(profiles)
-        .where(eq(profiles.userId, user.id))
-        .limit(1);
-      if (own[0]) {
-        allowed = await isActiveConnection(own[0].id, row.profile.id);
+    const ownRows = await db
+      .select()
+      .from(profiles)
+      .where(eq(profiles.userId, user.id))
+      .limit(1);
+    const own = ownRows[0];
+
+    const isBlocked = own
+      ? (
+          await db
+            .select({ blockerProfileId: blocks.blockerProfileId })
+            .from(blocks)
+            .where(
+              or(
+                and(eq(blocks.blockerProfileId, own.id), eq(blocks.blockedProfileId, row.profile.id)),
+                and(eq(blocks.blockerProfileId, row.profile.id), eq(blocks.blockedProfileId, own.id)),
+              ),
+            )
+            .limit(1)
+        ).length > 0
+      : false;
+
+    const connected = own ? await isActiveConnection(own.id, row.profile.id) : false;
+
+    let passesVisibility = row.profile.visibility === "visible" || connected;
+    if (row.profile.visibility === "restricted" && !connected && own) {
+      const [ownerPrefsRows, ownPrefsRows, ownerLocRows, ownLocRows] = await Promise.all([
+        db.select().from(profilePreferences).where(eq(profilePreferences.profileId, row.profile.id)).limit(1),
+        db.select().from(profilePreferences).where(eq(profilePreferences.profileId, own.id)).limit(1),
+        row.profile.currentLocalityId
+          ? db.select().from(locations).where(eq(locations.id, row.profile.currentLocalityId)).limit(1)
+          : Promise.resolve([]),
+        own.currentLocalityId
+          ? db.select().from(locations).where(eq(locations.id, own.currentLocalityId)).limit(1)
+          : Promise.resolve([]),
+      ]);
+      const ownerMatch = toMatchProfile(
+        row.profile,
+        ownerPrefsRows[0] ?? defaultPreferences(row.profile.id),
+        ownerLocRows[0] ?? null,
+      );
+      const viewerMatch = toMatchProfile(
+        own,
+        ownPrefsRows[0] ?? defaultPreferences(own.id),
+        ownLocRows[0] ?? null,
+      );
+      passesVisibility = passesVisibilityFilters(ownerMatch, viewerMatch);
+    }
+
+    if (!isBlocked && passesVisibility) {
+      if (row.profile.photoVisibility === "all") {
+        allowed = true;
+      } else if (row.profile.photoVisibility === "connections") {
+        allowed = connected;
       }
     }
   }

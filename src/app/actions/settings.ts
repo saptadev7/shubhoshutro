@@ -15,9 +15,29 @@ import {
   sessions,
   users,
 } from "@/db/schema";
-import { destroySession } from "@/lib/auth";
+import { destroySession, getSessionUser } from "@/lib/auth";
 import { getViewer } from "@/lib/data/access";
-import { actionError, type ActionState } from "@/lib/action-state";
+import { actionError, actionSuccess, type ActionState } from "@/lib/action-state";
+
+export async function updateNotificationPrefsAction(
+  _prevState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const user = await getSessionUser();
+  if (!user) return actionError("unauthorized");
+
+  const prefs = {
+    inApp: formData.get("inApp") === "on",
+    email: formData.get("email") === "on",
+    push: formData.get("push") === "on",
+    hideLockScreenDetails: formData.get("hideLockScreenDetails") === "on",
+  };
+
+  const db = await getDb();
+  await db.update(users).set({ notificationPrefs: prefs }).where(eq(users.id, user.id));
+  revalidatePath("/me/settings");
+  return actionSuccess("prefs_saved");
+}
 
 /**
  * Soft-deletes and anonymises the account: identifying profile fields, photos
@@ -121,6 +141,10 @@ export async function deleteAccountAction(
       .set({
         phone: `deleted-${userId}`,
         phoneVerifiedAt: null,
+        email: null,
+        emailVerifiedAt: null,
+        googleId: null,
+        avatarUrl: null,
         status: "deleted",
         deletedAt: now,
       })

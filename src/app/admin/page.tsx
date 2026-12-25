@@ -32,7 +32,7 @@ import {
 import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/app/profile-bits";
 import { getI18n } from "@/lib/i18n";
-import { formatRelativeTime } from "@/lib/format";
+import { formatRelativeTime, maskPhone } from "@/lib/format";
 import { KOLKATA_ZONES, type KolkataZone } from "@/lib/domain/constants";
 
 type AdminActionLabel = { en: string; bn: string };
@@ -50,6 +50,7 @@ const ACTION_LABELS: Record<string, AdminActionLabel> = {
   report_dismissed: { en: "Dismissed report", bn: "রিপোর্ট খারিজ" },
   report_suspend_profile: { en: "Suspended profile after report", bn: "রিপোর্টের পর প্রোফাইল স্থগিত" },
   location_add: { en: "Added locality", bn: "এলাকা যোগ" },
+  location_edit: { en: "Edited locality", bn: "এলাকা সম্পাদনা" },
   location_activate: { en: "Activated locality", bn: "এলাকা সক্রিয়" },
   location_deactivate: { en: "Paused locality", bn: "এলাকা নিষ্ক্রিয়" },
   ticket_open: { en: "Reopened support request", bn: "সহায়তা অনুরোধ পুনরায় খোলা" },
@@ -57,6 +58,11 @@ const ACTION_LABELS: Record<string, AdminActionLabel> = {
   ticket_resolved: { en: "Resolved support request", bn: "সহায়তা অনুরোধ নিষ্পন্ন" },
   ticket_closed: { en: "Closed support request", bn: "সহায়তা অনুরোধ বন্ধ" },
   user_role_change: { en: "Changed member role", bn: "সদস্যের ভূমিকা পরিবর্তন" },
+  user_suspend: { en: "Suspended member account", bn: "সদস্যের অ্যাকাউন্ট স্থগিত" },
+  user_ban: { en: "Banned member account", bn: "সদস্যের অ্যাকাউন্ট ব্যান" },
+  user_restore: { en: "Restored member account", bn: "সদস্যের অ্যাকাউন্ট পুনর্বহাল" },
+  verification_approve: { en: "Approved verification", bn: "যাচাই অনুমোদন" },
+  verification_reject: { en: "Rejected verification", bn: "যাচাই প্রত্যাখ্যান" },
 };
 
 export default async function AdminDashboardPage() {
@@ -380,7 +386,7 @@ export default async function AdminDashboardPage() {
                       <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-muted">{action.notes}</p>
                     ) : null}
                     <p className="mt-0.5 text-[11px] text-muted">
-                      +91 {action.adminPhone}
+                      {maskPhone(action.adminPhone)}
                       {href ? (
                         <>
                           {" · "}

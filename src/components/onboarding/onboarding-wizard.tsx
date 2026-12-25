@@ -10,6 +10,7 @@ import {
   Check,
   CheckCircle2,
   Loader2,
+  LogOut,
   MapPin,
   Save,
   UserRound,
@@ -26,6 +27,7 @@ import { Checkbox, Field, FormSection, Input, RadioCard, Select, Textarea } from
 import { useI18n } from "@/lib/i18n/client";
 import { interpolate } from "@/lib/i18n/interpolate";
 import { saveProfileAction } from "@/app/actions/profile";
+import { logoutAction } from "@/app/actions/auth";
 import type { ProfilePayload } from "@/lib/validation";
 import { calculateAge, minLegalAge } from "@/lib/format";
 import {
@@ -38,11 +40,13 @@ import {
   INCOME_RANGES,
   KOLKATA_ZONES,
   MARITAL_STATUSES,
+  SETTLEMENT_INTENTIONS,
   SETTLEMENT_TIMELINES,
   CASTES,
   CASTE_PREFERENCES,
   type KolkataZone,
 } from "@/lib/domain/constants";
+import { LocationDetector } from "@/components/app/location-detector";
 import { cn } from "@/lib/utils";
 
 type LocationOption = { id: string; name: string; nameBn: string; zone: string };
@@ -73,15 +77,20 @@ type InitialProfile = {
   community: string;
   caste: string | null;
   about: string;
-  addressLine: string;
-  addressLandmark: string;
-  addressPincode: string;
-  locationLat?: number | null;
-  locationLng?: number | null;
   livesInKolkata: boolean;
   currentLocalityId: string;
   currentCity: string;
+  currentState: string | null;
+  currentCountry: string;
+  currentDistrict: string | null;
+  currentNeighbourhood: string | null;
+  currentPostalCode: string | null;
+  locationConfirmed: boolean;
+  hometownCity: string;
+  hometownState: string;
+  hometownCountry: string;
   willingToSettleInKolkata: boolean;
+  settlementIntention: import("@/lib/domain/constants").SettlementIntention;
   settlementTimeline: import("@/lib/domain/constants").SettlementTimeline;
   settlementAreaIds: string[];
   workLocation: string;
@@ -104,6 +113,13 @@ type InitialProfile = {
   interests: string[];
   lifestyle: string;
   religiousPractices: string;
+  gotra: string;
+  rashi: string;
+  nakshatra: string;
+  manglikStatus: import("@/lib/domain/constants").ManglikStatus | null;
+  birthTime: string;
+  birthPlace: string;
+  horoscopeVisible: boolean;
   preferences: InitialPreferences;
 };
 
@@ -131,12 +147,19 @@ function emptyPayload(): InitialProfile {
     about: "",
     livesInKolkata: true,
     caste: null,
-    addressLine: "",
-    addressLandmark: "",
-    addressPincode: "",
     currentLocalityId: "",
     currentCity: "Kolkata",
+    currentState: "West Bengal",
+    currentCountry: "India",
+    currentDistrict: null,
+    currentNeighbourhood: null,
+    currentPostalCode: null,
+    locationConfirmed: false,
+    hometownCity: "",
+    hometownState: "",
+    hometownCountry: "India",
     willingToSettleInKolkata: true,
+    settlementIntention: "yes_definitely",
     settlementTimeline: "already_in_kolkata",
     settlementAreaIds: [],
     workLocation: "",
@@ -159,6 +182,13 @@ function emptyPayload(): InitialProfile {
     interests: [],
     lifestyle: "",
     religiousPractices: "",
+    gotra: "",
+    rashi: "",
+    nakshatra: "",
+    manglikStatus: null,
+    birthTime: "",
+    birthPlace: "",
+    horoscopeVisible: false,
     preferences: {
       minAge: 24,
       maxAge: 34,
@@ -231,7 +261,12 @@ export function OnboardingWizard({
   const validateStep = (index: number): boolean => {
     const next: Record<string, string> = {};
     if (index === 0) {
-      if (!payload.livesInKolkata && !payload.willingToSettleInKolkata) {
+      if (payload.settlementIntention === "no_elsewhere") {
+        next.settlementIntention = isBn
+          ? "শুভসূত্র বৃহত্তর কলকাতায় স্থায়ী হতে চাওয়া সদস্যদের জন্য। অনুগ্রহ করে আপনার পরিকল্পনা যাচাই করুন।"
+          : "Shubhoshutro is exclusively for members intending to settle in Greater Kolkata.";
+      }
+      if (!payload.livesInKolkata && !payload.willingToSettleInKolkata && payload.settlementIntention === "no_elsewhere") {
         next.willingToSettleInKolkata = t.onboarding.chooseAtLeastOne;
       }
       if (payload.livesInKolkata && !payload.currentLocalityId) next.currentLocalityId = t.onboarding.chooseAtLeastOne;
@@ -301,6 +336,16 @@ export function OnboardingWizard({
       currentLocalityId: payload.currentLocalityId || null,
       fullName: payload.fullName ?? "",
       currentCity: payload.currentCity ?? "",
+      currentState: payload.currentState ?? null,
+      currentCountry: payload.currentCountry || "India",
+      currentDistrict: payload.currentDistrict ?? null,
+      currentNeighbourhood: payload.currentNeighbourhood ?? null,
+      currentPostalCode: payload.currentPostalCode ?? null,
+      locationConfirmed: payload.locationConfirmed,
+      hometownCity: payload.hometownCity || null,
+      hometownState: payload.hometownState || null,
+      hometownCountry: payload.hometownCountry || "India",
+      settlementIntention: payload.settlementIntention,
       workLocation: payload.workLocation ?? "",
       caste,
       interests: payload.interests.map((value) => value.slice(0, 40)),
@@ -343,7 +388,13 @@ export function OnboardingWizard({
         profileId: profileId ?? undefined,
       });
       if (!result?.ok) {
-        if (result?.code === "incomplete" && result.message) {
+        if (result?.code === "phone_verification_required") {
+          toast.error(
+            isBn
+              ? "প্রোফাইল জমা দেওয়ার আগে উপরে মোবাইল নম্বর OTP দিয়ে যাচাই করুন।"
+              : "Please verify your mobile number via OTP above before submitting.",
+          );
+        } else if (result?.code === "incomplete" && result.message) {
           toast.error(
             isBn
               ? `এই তথ্যটি সম্পূর্ণ করুন: ${result.message}`
@@ -399,7 +450,7 @@ export function OnboardingWizard({
       {!embedded ? (
         <header className="sticky top-0 z-30 border-b border-line bg-shankha/95 backdrop-blur-md">
           <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-            <Logo href="/" variant="dark" className="w-32 sm:w-36" />
+            <Logo href="/login" variant="dark" className="w-32 sm:w-36" />
             <div className="flex items-center gap-3">
               {isResume ? (
                 <Link href="/home" className="hidden text-xs font-medium text-muted hover:text-ink sm:block">
@@ -407,6 +458,15 @@ export function OnboardingWizard({
                 </Link>
               ) : null}
               <LanguageSwitcher />
+              <form action={logoutAction}>
+                <button
+                  type="submit"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-full border border-line bg-shankha px-3 text-xs font-medium text-muted transition-colors hover:border-sindoor hover:text-sindoor"
+                >
+                  <LogOut className="size-3.5" aria-hidden />
+                  {t.nav.signOut}
+                </button>
+              </form>
             </div>
           </div>
         </header>
@@ -414,7 +474,9 @@ export function OnboardingWizard({
 
       <div className={cn("mx-auto w-full max-w-6xl", embedded ? "" : "px-4 py-7 sm:px-6 sm:py-10")}>
         <div className="mb-6 max-w-2xl">
-          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-sindoor">{t.onboarding.kicker}</p>
+          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-sindoor">
+            {isResume ? (isBn ? "প্রোফাইল সম্পাদনা" : "EDIT PROFILE") : t.onboarding.kicker}
+          </p>
           <h1 className="mt-2 font-editorial text-3xl font-bold leading-tight text-ink sm:text-4xl">
             {isResume ? t.onboarding.editTitle : t.onboarding.title}
           </h1>
@@ -451,7 +513,7 @@ export function OnboardingWizard({
                     active
                       ? "border-ink bg-ink text-shankha"
                       : done
-                        ? "border-line-strong bg-shankha text-ink"
+                        ? "border-mustard bg-mustard-soft text-ink"
                         : "border-line bg-shankha/60 text-muted",
                   )}
                 >
@@ -482,19 +544,53 @@ export function OnboardingWizard({
           <div className="space-y-7 p-5 sm:p-8">
             {step === "kolkata" ? (
               <>
-                <FormSection title={t.fields.livesInKolkata}>
+                <FormSection title={isBn ? "১. বর্তমান বসবাস (সারা বিশ্ব)" : "1. Current residence (worldwide)"}>
+                  <LocationDetector
+                    locale={locale}
+                    value={{
+                      currentCountry: payload.currentCountry,
+                      currentState: payload.currentState,
+                      currentCity: payload.currentCity || null,
+                      currentDistrict: payload.currentDistrict,
+                      currentNeighbourhood: payload.currentNeighbourhood,
+                      currentPostalCode: payload.currentPostalCode,
+                      locationConfirmed: payload.locationConfirmed,
+                    }}
+                    onChange={(nextLoc) => {
+                      setPayload((prev) => ({
+                        ...prev,
+                        currentCountry: nextLoc.currentCountry,
+                        currentState: nextLoc.currentState,
+                        currentCity: nextLoc.currentCity ?? "",
+                        currentDistrict: nextLoc.currentDistrict,
+                        currentNeighbourhood: nextLoc.currentNeighbourhood,
+                        currentPostalCode: nextLoc.currentPostalCode,
+                        locationConfirmed: nextLoc.locationConfirmed,
+                      }));
+                    }}
+                    onKolkataLocalityDetected={(localityId) => {
+                      if (localityId) {
+                        setPayload((prev) => ({
+                          ...prev,
+                          livesInKolkata: true,
+                          currentLocalityId: localityId,
+                        }));
+                      }
+                    }}
+                  />
+
                   <div className="grid gap-2.5 sm:grid-cols-2">
                     <RadioCard
                       name="livesInKolkata"
                       checked={payload.livesInKolkata}
                       onChange={() => update("livesInKolkata", true)}
-                      label={isBn ? "হ্যাঁ, এখন কলকাতা বা আশেপাশে থাকি" : "Yes, I currently live in or around Kolkata"}
+                      label={isBn ? "হ্যাঁ, এখন বৃহত্তর কলকাতায় থাকি" : "Yes, I currently live in Greater Kolkata"}
                     />
                     <RadioCard
                       name="livesInKolkata"
                       checked={!payload.livesInKolkata}
                       onChange={() => update("livesInKolkata", false)}
-                      label={isBn ? "না, কলকাতার বাইরে থাকি" : "No, I live outside Kolkata"}
+                      label={isBn ? "না, বৃহত্তর কলকাতার বাইরে থাকি" : "No, I currently live outside Greater Kolkata"}
                     />
                   </div>
                   {payload.livesInKolkata ? (
@@ -516,61 +612,83 @@ export function OnboardingWizard({
                       </Select>
                     </Field>
                   ) : (
-                    <Field label={t.fields.currentCity} htmlFor="currentCity" required error={errors.currentCity}>
+                    <Field label={t.fields.currentCity} htmlFor="currentCityFallback" required error={errors.currentCity}>
                       <Input
-                        id="currentCity"
+                        id="currentCityFallback"
                         value={payload.currentCity ?? ""}
                         onChange={(event) => update("currentCity", event.target.value)}
-                        placeholder={isBn ? "যেমন: বেঙ্গালুরু, দিল্লি, লন্ডন" : "e.g. Bengaluru, Delhi, London"}
+                        placeholder={isBn ? "যেমন: মুম্বাই, লন্ডন, টরন্টো, দুর্গাপুর" : "e.g. Mumbai, London, Toronto, Durgapur"}
                         maxLength={80}
                       />
                     </Field>
                   )}
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <Field label={t.fields.addressLine} htmlFor="addressLine" optionalLabel={t.common.optional} hint={t.fields.addressLineHint}>
+                </FormSection>
+
+                <FormSection title={isBn ? "২. আদি বাড়ি / হোমটাউন (সারা বিশ্ব)" : "2. Hometown (worldwide)"}>
+                  <div className="grid gap-3 sm:grid-cols-3">
+                    <Field label={isBn ? "হোমটাউন শহর" : "Hometown city"} htmlFor="hometownCity" optionalLabel={t.common.optional}>
                       <Input
-                        id="addressLine"
-                        value={payload.addressLine ?? ""}
-                        onChange={(event) => update("addressLine", event.target.value)}
-                        maxLength={180}
+                        id="hometownCity"
+                        value={payload.hometownCity}
+                        onChange={(e) => update("hometownCity", e.target.value)}
+                        placeholder={isBn ? "যেমন: কলকাতা, আসানসোল" : "e.g. Kolkata, Asansol"}
+                        maxLength={80}
                       />
                     </Field>
-                    <Field label={t.fields.addressLandmark} htmlFor="addressLandmark" optionalLabel={t.common.optional}>
+                    <Field label={isBn ? "রাজ্য / প্রদেশ" : "State / Province"} htmlFor="hometownState" optionalLabel={t.common.optional}>
                       <Input
-                        id="addressLandmark"
-                        value={payload.addressLandmark ?? ""}
-                        onChange={(event) => update("addressLandmark", event.target.value)}
-                        maxLength={120}
+                        id="hometownState"
+                        value={payload.hometownState}
+                        onChange={(e) => update("hometownState", e.target.value)}
+                        placeholder={isBn ? "যেমন: পশ্চিমবঙ্গ" : "e.g. West Bengal"}
+                        maxLength={80}
                       />
                     </Field>
-                    <Field label={t.fields.addressPincode} htmlFor="addressPincode" optionalLabel={t.common.optional}>
+                    <Field label={isBn ? "দেশ" : "Country"} htmlFor="hometownCountry" optionalLabel={t.common.optional}>
                       <Input
-                        id="addressPincode"
-                        inputMode="numeric"
-                        value={payload.addressPincode ?? ""}
-                        onChange={(event) => update("addressPincode", event.target.value)}
-                        placeholder="700001"
-                        maxLength={6}
+                        id="hometownCountry"
+                        value={payload.hometownCountry}
+                        onChange={(e) => update("hometownCountry", e.target.value)}
+                        placeholder="India"
+                        maxLength={80}
                       />
                     </Field>
                   </div>
                 </FormSection>
 
-                <FormSection title={isBn ? "বিয়ের পরে কলকাতায় বসবাসের পরিকল্পনা" : "Your plan after marriage"}>
+                <FormSection title={isBn ? "৩. বিয়ের পরে বৃহত্তর কলকাতায় বসবাসের পরিকল্পনা" : "3. Do you intend to settle in Greater Kolkata after marriage?"}>
                   <div className="grid gap-2.5 sm:grid-cols-2">
-                    <RadioCard
-                      name="willingToSettleInKolkata"
-                      checked={payload.willingToSettleInKolkata}
-                      onChange={() => update("willingToSettleInKolkata", true)}
-                      label={isBn ? "হ্যাঁ, কলকাতা বা আশেপাশেই সংসার গড়তে চাই" : "Yes, I want to build my married life in or around Kolkata"}
-                    />
-                    <RadioCard
-                      name="willingToSettleInKolkata"
-                      checked={!payload.willingToSettleInKolkata}
-                      onChange={() => update("willingToSettleInKolkata", false)}
-                      label={isBn ? "না, কলকাতায় স্থায়ী হওয়ার পরিকল্পনা নেই" : "No, I do not plan to settle in Kolkata"}
-                    />
+                    {SETTLEMENT_INTENTIONS.map((intent) => {
+                      const labelMap = isBn
+                        ? {
+                            yes_definitely: "হ্যাঁ, অবশ্যই কলকাতায় থাকব",
+                            open_to_settling: "কলকাতায় স্থায়ী হতে আগ্রহী",
+                            not_sure: "এখনও নিশ্চিত নই",
+                            no_elsewhere: "না, অন্য কোথাও থাকার পরিকল্পনা",
+                          }
+                        : {
+                            yes_definitely: "Yes, definitely",
+                            open_to_settling: "Open to settling there",
+                            not_sure: "Not sure yet",
+                            no_elsewhere: "No, I intend to settle elsewhere",
+                          };
+                      return (
+                        <RadioCard
+                          key={intent}
+                          name="settlementIntention"
+                          checked={payload.settlementIntention === intent}
+                          onChange={() => {
+                            update("settlementIntention", intent);
+                            update("willingToSettleInKolkata", intent !== "no_elsewhere");
+                          }}
+                          label={labelMap[intent]}
+                        />
+                      );
+                    })}
                   </div>
+                  {errors.settlementIntention ? (
+                    <p className="text-xs font-medium text-sindoor" role="alert">{errors.settlementIntention}</p>
+                  ) : null}
                   {errors.willingToSettleInKolkata ? (
                     <p className="text-xs font-medium text-sindoor" role="alert">{errors.willingToSettleInKolkata}</p>
                   ) : null}
@@ -944,6 +1062,93 @@ export function OnboardingWizard({
                     </Field>
                   </div>
                 </FormSection>
+
+                <FormSection
+                  title={isBn ? "ঐচ্ছিক জ্যোতিষ ও প্রথাগত তথ্য" : "Optional Bengali Hindu horoscope details"}
+                >
+                  <p className="text-xs leading-relaxed text-muted">
+                    {isBn
+                      ? "এগুলো সম্পূর্ণ ঐচ্ছিক এবং ডিফল্টভাবে গোপন থাকে। চাইলে অন্যদের দেখাতে পারেন।"
+                      : "Completely optional and private by default. You can choose whether to display them on your profile."}
+                  </p>
+                  <div className="grid gap-3 sm:grid-cols-3">
+                    <Field label={isBn ? "গোত্র" : "Gotra"} htmlFor="gotra" optionalLabel={t.common.optional}>
+                      <Input
+                        id="gotra"
+                        value={payload.gotra ?? ""}
+                        onChange={(e) => update("gotra", e.target.value)}
+                        placeholder={isBn ? "যেমন: কাশ্যপ, শাণ্ডিল্য" : "e.g. Kashyap, Sandilya"}
+                        maxLength={60}
+                      />
+                    </Field>
+                    <Field label={isBn ? "রাশি" : "Rashi"} htmlFor="rashi" optionalLabel={t.common.optional}>
+                      <Input
+                        id="rashi"
+                        value={payload.rashi ?? ""}
+                        onChange={(e) => update("rashi", e.target.value)}
+                        placeholder={isBn ? "যেমন: বৃষ, কর্কট" : "e.g. Vrisha, Karkat"}
+                        maxLength={60}
+                      />
+                    </Field>
+                    <Field label={isBn ? "নক্ষত্র" : "Nakshatra"} htmlFor="nakshatra" optionalLabel={t.common.optional}>
+                      <Input
+                        id="nakshatra"
+                        value={payload.nakshatra ?? ""}
+                        onChange={(e) => update("nakshatra", e.target.value)}
+                        placeholder={isBn ? "যেমন: রোহিণী" : "e.g. Rohini"}
+                        maxLength={60}
+                      />
+                    </Field>
+                  </div>
+                  <div className="grid gap-3 sm:grid-cols-3">
+                    <Field label={isBn ? "মাঙ্গলিক অবস্থা" : "Manglik status"} htmlFor="manglikStatus" optionalLabel={t.common.optional}>
+                      <Select
+                        id="manglikStatus"
+                        value={payload.manglikStatus ?? ""}
+                        onChange={(e) =>
+                          update(
+                            "manglikStatus",
+                            (e.target.value || null) as import("@/lib/domain/constants").ManglikStatus | null,
+                          )
+                        }
+                      >
+                        <option value="">{isBn ? "বেছে নিন" : "Select"}</option>
+                        <option value="non_manglik">{isBn ? "মাঙ্গলিক নন" : "Non-Manglik"}</option>
+                        <option value="manglik">{isBn ? "মাঙ্গলিক" : "Manglik"}</option>
+                        <option value="partial">{isBn ? "আংশিক মাঙ্গলিক" : "Partial / Anshik"}</option>
+                        <option value="dont_know">{isBn ? "জানা নেই" : "Don't know"}</option>
+                        <option value="prefer_not_to_say">{isBn ? "বলতে চাই না" : "Prefer not to say"}</option>
+                      </Select>
+                    </Field>
+                    <Field label={isBn ? "জন্ম সময়" : "Birth time"} htmlFor="birthTime" optionalLabel={t.common.optional}>
+                      <Input
+                        id="birthTime"
+                        value={payload.birthTime ?? ""}
+                        onChange={(e) => update("birthTime", e.target.value)}
+                        placeholder={isBn ? "যেমন: সকাল ৭:৩০" : "e.g. 07:30 AM"}
+                        maxLength={40}
+                      />
+                    </Field>
+                    <Field label={isBn ? "জন্মস্থান" : "Birth place"} htmlFor="birthPlace" optionalLabel={t.common.optional}>
+                      <Input
+                        id="birthPlace"
+                        value={payload.birthPlace ?? ""}
+                        onChange={(e) => update("birthPlace", e.target.value)}
+                        placeholder={isBn ? "যেমন: কলকাতা" : "e.g. Kolkata"}
+                        maxLength={80}
+                      />
+                    </Field>
+                  </div>
+                  <Checkbox
+                    checked={Boolean(payload.horoscopeVisible)}
+                    onChange={(e) => update("horoscopeVisible", e.target.checked)}
+                    label={
+                      isBn
+                        ? "আমার প্রোফাইলে এই জ্যোতিষ তথ্যগুলো দেখান"
+                        : "Show these horoscope details on my profile"
+                    }
+                  />
+                </FormSection>
               </>
             ) : null}
 
@@ -1158,12 +1363,27 @@ export function OnboardingWizard({
                   <ReviewBlock title={t.onboarding.stepBasic}>
                     <ReviewRow label={t.fields.displayName} value={payload.displayName || "—"} />
                     <ReviewRow label={t.fields.gender} value={t.enums.gender[payload.gender]} />
-                    <ReviewRow label={t.onboarding.dobLabel} value={payload.dateOfBirth ? `${calculateAge(payload.dateOfBirth)} ${t.common.years}` : "—"} />
+                    <ReviewRow label={isBn ? "বয়স" : "Age"} value={payload.dateOfBirth ? `${calculateAge(payload.dateOfBirth)} ${t.common.years}` : "—"} />
                     <ReviewRow label={t.fields.maritalStatus} value={t.enums.marital[payload.maritalStatus]} />
                     <ReviewRow label={t.fields.heightCm} value={payload.heightCm ? `${payload.heightCm} cm` : "—"} />
                   </ReviewBlock>
                   <ReviewBlock title={t.onboarding.stepKolkata}>
-                    <ReviewRow label={t.fields.currentLocality} value={payload.livesInKolkata ? locLabel(payload.currentLocalityId ?? "") || "—" : payload.currentCity || "—"} />
+                    <ReviewRow
+                      label={isBn ? "বর্তমান ঠিকানা" : "Current residence"}
+                      value={
+                        payload.livesInKolkata
+                          ? locLabel(payload.currentLocalityId ?? "") || payload.currentCity || "—"
+                          : [payload.currentNeighbourhood, payload.currentCity, payload.currentState, payload.currentCountry]
+                              .filter(Boolean)
+                              .join(", ") || "—"
+                      }
+                    />
+                    {payload.hometownCity ? (
+                      <ReviewRow
+                        label={isBn ? "হোমটাউন" : "Hometown"}
+                        value={[payload.hometownCity, payload.hometownState, payload.hometownCountry].filter(Boolean).join(", ")}
+                      />
+                    ) : null}
                     <ReviewRow label={t.profile.wantsKolkata} value={payload.willingToSettleInKolkata ? t.common.yes : t.common.no} />
                     <ReviewRow label={t.fields.settlementTimeline} value={t.enums.timeline[payload.settlementTimeline]} />
                     <div className="pt-1">
@@ -1190,7 +1410,7 @@ export function OnboardingWizard({
                     </div>
                   </ReviewBlock>
                   <ReviewBlock title={t.onboarding.stepPreferences} className="sm:col-span-2">
-                    <ReviewRow label={t.fields.minAge} value={`${payload.preferences.minAge}–${payload.preferences.maxAge} ${t.common.years}`} />
+                    <ReviewRow label={isBn ? "পছন্দের বয়স" : "Preferred age"} value={`${payload.preferences.minAge}–${payload.preferences.maxAge} ${t.common.years}`} />
                     <ReviewRow label={t.fields.maritalStatuses} value={payload.preferences.maritalStatuses.map((item) => t.enums.marital[item]).join(", ")} />
                     <ReviewRow label={t.fields.preferredAreaIds} value={payload.preferences.preferredAreaIds.map(locLabel).join(", ") || "—"} />
                   </ReviewBlock>

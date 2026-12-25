@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowRight, Bell, CheckCircle2, Compass, Inbox, MapPin, Search, Settings2, ShieldCheck, Sparkles } from "lucide-react";
-import { and, count, desc, eq, gte, inArray } from "drizzle-orm";
+import { and, count, desc, eq, gte, inArray, ne } from "drizzle-orm";
 import { getDb } from "@/db";
 import { interests, locations, profilePhotos, profiles } from "@/db/schema";
 import { LockedProfileCard, ProfileCard } from "@/components/app/profile-card";
@@ -10,6 +10,7 @@ import { ActionForm, ActionSubmit } from "@/components/ui/action-form";
 import { buttonVariants } from "@/components/ui/button";
 import { confirmSettlementAction } from "@/app/actions/profile";
 import { getCandidatePool, getViewer, locationLabel, toMatchProfile } from "@/lib/data/access";
+import { MAX_PHOTOS_PER_PROFILE } from "@/lib/domain/constants";
 import { computeCompatibility, passesVisibilityFilters } from "@/lib/domain/matching";
 import type { MatchReason } from "@/lib/domain/matching";
 import { calculateAge, daysAgo, formatDate, formatHeight, isOlderThanDays } from "@/lib/format";
@@ -56,7 +57,7 @@ export default async function HomePage() {
   const activeLocRows = await db.select().from(locations);
   const locMap = new Map(activeLocRows.map((row) => [row.id, row]));
 
-  const [receivedRows, thisWeekCount] = await Promise.all([
+  const [receivedRows, thisWeekCount, ownPhotoRows] = await Promise.all([
     db
       .select({ value: count() })
       .from(interests)
@@ -65,10 +66,15 @@ export default async function HomePage() {
       .select({ value: count() })
       .from(profiles)
       .where(and(eq(profiles.status, "approved"), gte(profiles.createdAt, daysAgo(7)))),
+    db
+      .select({ value: count() })
+      .from(profilePhotos)
+      .where(and(eq(profilePhotos.profileId, profile.id), ne(profilePhotos.status, "removed"))),
   ]);
 
   const receivedCount = receivedRows[0]?.value ?? 0;
   const newCount = thisWeekCount[0]?.value ?? 0;
+  const ownPhotoCount = ownPhotoRows[0]?.value ?? 0;
 
   const reasonLabel = (reason: MatchReason): string => {
     const map: Record<MatchReason, string> = {
@@ -258,11 +264,19 @@ export default async function HomePage() {
               <CheckCircle2 className="size-4.5" aria-hidden />
             </span>
             <span>
-              <span className="block text-sm font-bold leading-tight text-ink">{t.home.completeness.replace("{percent}", String(profile.completeness))}</span>
-              <span className="mt-1 block text-xs font-medium text-muted">{t.common.profileCompletion}</span>
+              <span className="block text-sm font-bold leading-tight text-ink">
+                {isBn
+                  ? `প্রোফাইলের তথ্য: ${profile.completeness}%`
+                  : `Profile details: ${profile.completeness}%`}
+              </span>
+              <span className="mt-1 block text-xs font-medium text-muted">
+                {isBn
+                  ? `ছবি: ${ownPhotoCount} / ${MAX_PHOTOS_PER_PROFILE}`
+                  : `Photographs: ${ownPhotoCount} of ${MAX_PHOTOS_PER_PROFILE}`}
+              </span>
             </span>
-            <Link href="/me/edit" className="ml-auto text-[11px] font-bold text-ink underline decoration-mustard decoration-2 underline-offset-2">
-              {t.common.edit}
+            <Link href={ownPhotoCount === 0 ? "/me" : "/me/edit"} className="ml-auto text-[11px] font-bold text-ink underline decoration-mustard decoration-2 underline-offset-2">
+              {ownPhotoCount === 0 ? (isBn ? "প্রথম ছবি যোগ করুন" : "Add your first photo") : t.common.edit}
             </Link>
           </div>
         </div>

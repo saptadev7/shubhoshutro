@@ -9,7 +9,7 @@ import { Badge, Card } from "@/components/ui/card";
 import { Select, Textarea } from "@/components/ui/form";
 import { updateTicketAction } from "@/app/actions/admin";
 import { TICKET_STATUSES } from "@/lib/domain/constants";
-import { formatDate, formatRelativeTime } from "@/lib/format";
+import { formatDate, formatRelativeTime, maskContact, maskPhone } from "@/lib/format";
 import { getI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -123,7 +123,7 @@ export default async function AdminSupportPage({
                       <span className="inline-flex items-center gap-1.5">
                         <UserRound className="size-3.5" aria-hidden />
                         {user ? (
-                          <span className="font-mono text-ink">+91 {user.phone}</span>
+                          <span className="font-mono text-ink">{maskPhone(user.phone)}</span>
                         ) : (
                           <span>{t.common.notProvided}</span>
                         )}
@@ -131,7 +131,7 @@ export default async function AdminSupportPage({
                       {ticket.contact ? (
                         <span className="inline-flex items-center gap-1.5">
                           <Phone className="size-3.5" aria-hidden />
-                          <span className="font-mono text-ink">{ticket.contact}</span>
+                          <span className="font-mono text-ink">{maskContact(ticket.contact)}</span>
                         </span>
                       ) : null}
                       {user?.status === "suspended" ? <Badge tone="sindoor">{t.enums.userStatus.suspended}</Badge> : null}

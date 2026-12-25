@@ -128,8 +128,12 @@ export function AppShell({
     { href: "/me/settings", label: t.nav.settings, icon: Settings },
   ];
 
-  const isActive = (href: string) =>
-    href === "/me" ? pathname === "/me" || pathname.startsWith("/me/") : pathname === href || pathname.startsWith(`${href}/`);
+  const isActive = (href: string) => {
+    if (href === "/me") {
+      return pathname === "/me" || (pathname.startsWith("/me/") && !pathname.startsWith("/me/settings"));
+    }
+    return pathname === href || pathname.startsWith(`${href}/`);
+  };
 
   return (
     <div className="min-h-dvh bg-paper/50">
@@ -236,7 +240,7 @@ export function AppShell({
             </Link>
           ) : (
             <div className="rounded-2xl border border-line bg-paper/60 p-3 text-xs text-muted">
-              <p className="font-semibold text-ink">+91 {phone}</p>
+              <p className="font-semibold text-ink">{phone ? `+91 ${phone}` : "—"}</p>
               <Link href="/onboarding" className="mt-1 inline-block font-semibold text-ink underline decoration-mustard decoration-2 underline-offset-2">
                 {t.landing.ctaPrimary}
               </Link>

@@ -20,7 +20,7 @@ import { Badge, Card } from "@/components/ui/card";
 import { buttonVariants } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/form";
 import { reviewProfileAction } from "@/app/actions/admin";
-import { calculateAge, formatRelativeTime } from "@/lib/format";
+import { calculateAge, formatRelativeTime, maskPhone } from "@/lib/format";
 import { getI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -191,7 +191,7 @@ export default async function AdminProfilesPage({
                         <dt className="text-[10px] font-bold uppercase tracking-wide text-muted">{t.admin.member}</dt>
                         <dd className="mt-0.5 text-ink">
                           {profile.fullName}
-                          <span className="ml-1.5 font-mono text-[11px] text-muted">+91 {phone}</span>
+                          <span className="ml-1.5 font-mono text-[11px] text-muted">{maskPhone(phone)}</span>
                         </dd>
                       </div>
                       <div>

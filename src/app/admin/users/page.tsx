@@ -8,10 +8,10 @@ import { ActionForm } from "@/components/ui/action-form";
 import { Badge, Card } from "@/components/ui/card";
 import { ConfirmSubmit } from "@/components/ui/confirm-submit";
 import { Input, Select } from "@/components/ui/form";
-import { updateUserRoleAction } from "@/app/actions/admin";
+import { updateUserRoleAction, updateUserStatusAction } from "@/app/actions/admin";
 import { getSessionUser } from "@/lib/auth";
 import { USER_ROLES } from "@/lib/domain/constants";
-import { formatDate } from "@/lib/format";
+import { formatDate, maskPhone } from "@/lib/format";
 import { getI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -64,11 +64,12 @@ export default async function AdminUsersPage({
 
   const messages = {
     role_updated: t.admin.roleUpdated,
-    cannot_change_self: isBn ? "নিজের ভূমিকা বদলানো যাবে না।" : "You cannot change your own role.",
+    status_updated: isBn ? "অ্যাকাউন্টের অবস্থা হালনাগাদ হয়েছে।" : "Account status updated.",
+    cannot_change_self: isBn ? "নিজের অ্যাকাউন্ট বদলানো যাবে না।" : "You cannot change your own account.",
     last_admin: isBn
       ? "অন্তত একজন অ্যাডমিন সক্রিয় থাকতে হবে।"
       : "At least one active admin must remain.",
-    forbidden: isBn ? "শুধু অ্যাডমিন ভূমিকা বদলাতে পারেন।" : "Only an admin can change roles.",
+    forbidden: isBn ? "এই কাজের অনুমতি নেই।" : "You do not have permission for that action.",
     invalid: t.common.error,
     not_found: isBn ? "সদস্যকে পাওয়া যায়নি।" : "Member not found.",
   };
@@ -189,7 +190,7 @@ export default async function AdminUsersPage({
                         ) : null}
                       </p>
                       <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-muted">
-                        <span className="font-mono text-xs text-ink">+91 {user.phone}</span>
+                        <span className="font-mono text-xs text-ink">{maskPhone(user.phone)}</span>
                         <span>
                           {t.admin.memberSince} {formatDate(user.createdAt, locale)}
                         </span>
@@ -198,43 +199,79 @@ export default async function AdminUsersPage({
                     </div>
                   </div>
 
-                  {isAdmin ? (
-                    <ActionForm action={updateUserRoleAction} messages={messages} className="shrink-0">
-                      <input type="hidden" name="userId" value={user.id} />
-                      <div className="flex items-center gap-2">
-                        <label htmlFor={`role-${user.id}`} className="sr-only">
-                          {t.admin.role}
-                        </label>
-                        <Select
-                          id={`role-${user.id}`}
-                          name="role"
-                          defaultValue={user.role}
-                          disabled={isSelf}
-                          className="h-9 w-36 text-xs"
-                        >
-                          {USER_ROLES.map((role) => (
-                            <option key={role} value={role}>
-                              {t.enums.role[role]}
-                            </option>
-                          ))}
-                        </Select>
-                        <ConfirmSubmit
-                          size="sm"
-                          variant="outline"
-                          disabled={isSelf}
-                          message={isBn
-                            ? "এই সদস্যের ভূমিকা বদলাবেন? মডারেটর ও অ্যাডমিন অ্যাডমিন প্যানেলে ঢুকতে পারবেন।"
-                            : "Change this member's role? Moderators and admins can access the admin panel."}
-                        >
-                          {isBn ? "বদলান" : "Update"}
-                        </ConfirmSubmit>
-                      </div>
-                    </ActionForm>
-                  ) : (
-                    <span className="shrink-0 text-[11px] text-muted">
-                      {isBn ? "ভূমিকা বদলাতে অ্যাডমিন প্রয়োজন" : "Admin required to change role"}
-                    </span>
-                  )}
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    {isAdmin ? (
+                      <ActionForm action={updateUserRoleAction} messages={messages} className="shrink-0">
+                        <input type="hidden" name="userId" value={user.id} />
+                        <div className="flex items-center gap-2">
+                          <label htmlFor={`role-${user.id}`} className="sr-only">
+                            {t.admin.role}
+                          </label>
+                          <Select
+                            id={`role-${user.id}`}
+                            name="role"
+                            defaultValue={user.role}
+                            disabled={isSelf}
+                            className="h-9 w-36 text-xs"
+                          >
+                            {USER_ROLES.map((role) => (
+                              <option key={role} value={role}>
+                                {t.enums.role[role]}
+                              </option>
+                            ))}
+                          </Select>
+                          <ConfirmSubmit
+                            size="sm"
+                            variant="outline"
+                            disabled={isSelf}
+                            message={isBn
+                              ? "এই সদস্যের ভূমিকা বদলাবেন? মডারেটর ও অ্যাডমিন অ্যাডমিন প্যানেলে ঢুকতে পারবেন।"
+                              : "Change this member's role? Moderators and admins can access the admin panel."}
+                          >
+                            {isBn ? "বদলান" : "Update"}
+                          </ConfirmSubmit>
+                        </div>
+                      </ActionForm>
+                    ) : null}
+
+                    {!isSelf && user.status !== "deleted" && (user.role === "member" || isAdmin) ? (
+                      <ActionForm action={updateUserStatusAction} messages={messages} className="flex items-center gap-1.5">
+                        <input type="hidden" name="userId" value={user.id} />
+                        {user.status === "active" ? (
+                          <>
+                            <ConfirmSubmit
+                              name="decision"
+                              value="suspend"
+                              size="sm"
+                              variant="outline"
+                              message={isBn ? "এই অ্যাকাউন্টটি সাময়িকভাবে স্থগিত করবেন?" : "Suspend this account?"}
+                            >
+                              {isBn ? "স্থগিত" : "Suspend"}
+                            </ConfirmSubmit>
+                            <ConfirmSubmit
+                              name="decision"
+                              value="ban"
+                              size="sm"
+                              variant="danger"
+                              message={isBn ? "এই অ্যাকাউন্টটি স্থায়ীভাবে নিষিদ্ধ (ব্যান) করবেন?" : "Permanently ban this account?"}
+                            >
+                              {isBn ? "ব্যান" : "Ban"}
+                            </ConfirmSubmit>
+                          </>
+                        ) : (
+                          <ConfirmSubmit
+                            name="decision"
+                            value="restore"
+                            size="sm"
+                            variant="dark"
+                            message={isBn ? "এই অ্যাকাউন্টটি আবার সক্রিয় করবেন?" : "Restore this account to active?"}
+                          >
+                            {isBn ? "পুনর্বহাল" : "Restore"}
+                          </ConfirmSubmit>
+                        )}
+                      </ActionForm>
+                    ) : null}
+                  </div>
                 </li>
               );
             })}
