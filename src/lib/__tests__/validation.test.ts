@@ -208,7 +208,6 @@ describe("profilePayloadSchema + validateProfileForReview", () => {
       expect.arrayContaining([
         "heightCm",
         "about",
-        "settlementAreaIds",
         "qualification",
         "occupation",
         "familyType",

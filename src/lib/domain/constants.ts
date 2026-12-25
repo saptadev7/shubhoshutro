@@ -199,12 +199,30 @@ export type IncomeRange = (typeof INCOME_RANGES)[number];
 
 export const CASTES = [
   "brahmin",
+  "brahmin_rarhi",
+  "brahmin_barendra",
+  "brahmin_baidik",
   "kayastha",
+  "kayastha_dakshin_rarhi",
+  "kayastha_uttar_rarhi",
+  "kayastha_bangaja",
   "baidya",
   "mahishya",
   "sadgop",
+  "subarnabanik",
+  "gandhabanik",
   "tanti",
+  "saha",
+  "tili",
+  "karmakar",
+  "kumbhakar",
+  "napit",
+  "barujibi",
+  "kaibarta",
   "namoshudra",
+  "rajbanshi",
+  "sc_bengali",
+  "st_bengali",
   "other_hindu_bengali",
   "inter_caste",
   "prefer_not_to_say",
@@ -213,6 +231,76 @@ export type Caste = (typeof CASTES)[number];
 
 export const CASTE_PREFERENCES = ["any", ...CASTES] as const;
 export type CastePreference = (typeof CASTE_PREFERENCES)[number];
+
+export const GOTRAS = [
+  "Sandilya",
+  "Kashyap",
+  "Bharadwaj",
+  "Alambayan",
+  "Maudgalya",
+  "Gautam",
+  "Sabarna",
+  "Vatsya",
+  "Kaushik",
+  "Parashar",
+  "Batsya",
+  "Vyaghrapada",
+  "Agastya",
+  "Atreya",
+  "Garga",
+  "Jamadagni",
+  "Katyayan",
+  "Other",
+  "Don't know",
+] as const;
+export type Gotra = (typeof GOTRAS)[number];
+
+export const RASHIS = [
+  "Mesha (Aries)",
+  "Vrisha (Taurus)",
+  "Mithuna (Gemini)",
+  "Karkat (Cancer)",
+  "Simha (Leo)",
+  "Kanya (Virgo)",
+  "Tula (Libra)",
+  "Vrishchika (Scorpio)",
+  "Dhanu (Sagittarius)",
+  "Makara (Capricorn)",
+  "Kumbha (Aquarius)",
+  "Meena (Pisces)",
+] as const;
+export type Rashi = (typeof RASHIS)[number];
+
+export const NAKSHATRAS = [
+  "Ashwini",
+  "Bharani",
+  "Krittika",
+  "Rohini",
+  "Mrigashira",
+  "Ardra",
+  "Punarvasu",
+  "Pushya",
+  "Ashlesha",
+  "Magha",
+  "Purva Phalguni",
+  "Uttara Phalguni",
+  "Hasta",
+  "Chitra",
+  "Swati",
+  "Vishakha",
+  "Anuradha",
+  "Jyeshtha",
+  "Mula",
+  "Purva Ashadha",
+  "Uttara Ashadha",
+  "Shravana",
+  "Dhanishta",
+  "Shatabhisha",
+  "Purva Bhadrapada",
+  "Uttara Bhadrapada",
+  "Revati",
+] as const;
+export type Nakshatra = (typeof NAKSHATRAS)[number];
 
 export const MANGLIK_STATUSES = [
   "non_manglik",

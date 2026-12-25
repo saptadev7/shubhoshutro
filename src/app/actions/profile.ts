@@ -20,6 +20,7 @@ import {
   type ActionState,
 } from "@/lib/action-state";
 import { computeCompleteness } from "@/lib/domain/matching";
+import { matchLocalityByText } from "@/lib/domain/geo";
 import {
   AVAILABILITY_STATUSES,
   isOneOf,
@@ -119,24 +120,70 @@ export async function saveProfileAction(
   const allLocations = await getAllLocations();
   const validLocationIds = new Set(allLocations.map((location) => location.id));
   const settlementAreaIds = data.settlementAreaIds.filter((id) => validLocationIds.has(id));
-  const currentLocalityId =
+  const explicitLocalityId =
     data.currentLocalityId && validLocationIds.has(data.currentLocalityId)
       ? data.currentLocalityId
       : null;
+  const matchedByCity = !explicitLocalityId
+    ? matchLocalityByText(data.currentCity, allLocations)?.id ?? null
+    : null;
+  const currentLocalityId = explicitLocalityId ?? matchedByCity;
+
+  const GREATER_KOLKATA_CITIES = new Set([
+    "kolkata",
+    "calcutta",
+    "howrah",
+    "salt lake",
+    "bidhannagar",
+    "new town",
+    "rajarhat",
+    "dum dum",
+    "barrackpore",
+    "barasat",
+    "serampore",
+    "uttarpara",
+    "chandannagar",
+    "chinsurah",
+    "kalyani",
+    "sonarpur",
+    "baruipur",
+    "budge budge",
+    "panihati",
+    "kamarhati",
+    "khardah",
+    "titagarh",
+    "bhatpara",
+    "naihati",
+    "halisahar",
+    "kanchrapara",
+    "garulia",
+    "bansberia",
+    "bhadreswar",
+    "champdani",
+    "konnagar",
+    "rishra",
+    "uluberia",
+    "maheshtala",
+    "pujali",
+    "rajpur",
+    "madhyamgram",
+  ]);
+  const normalizedCity = (data.currentCity ?? "").trim().toLowerCase();
+  const normalizedCountry = (data.currentCountry || "India").trim().toLowerCase();
+  const isIndia = normalizedCountry === "india" || normalizedCountry === "in";
+  const inferredLivesInKolkata = Boolean(
+    currentLocalityId || (isIndia && GREATER_KOLKATA_CITIES.has(normalizedCity)),
+  );
+
   const preferences = {
     ...data.preferences,
     preferredAreaIds: data.preferences.preferredAreaIds.filter((id) => validLocationIds.has(id)),
   };
 
-  if (wantsSubmit) {
-    if (data.livesInKolkata && !currentLocalityId) return actionError("incomplete", "currentLocalityId");
-    if (settlementAreaIds.length === 0) return actionError("incomplete", "settlementAreaIds");
-  }
-
   const now = new Date();
   const settlementChanged =
     !existing ||
-    existing.livesInKolkata !== data.livesInKolkata ||
+    existing.livesInKolkata !== inferredLivesInKolkata ||
     existing.willingToSettleInKolkata !== data.willingToSettleInKolkata ||
     existing.settlementTimeline !== data.settlementTimeline ||
     existing.currentLocalityId !== currentLocalityId ||
@@ -162,15 +209,19 @@ export async function saveProfileAction(
         .where(and(eq(profilePhotos.profileId, existing.id), ne(profilePhotos.status, "removed")))
     : [];
 
-  const fullName = data.fullName || data.displayName;
+  const safeDisplayName = data.displayName.trim() || existing?.displayName || "Member";
+  const safeDateOfBirth = isValidDateOfBirth(data.dateOfBirth)
+    ? data.dateOfBirth
+    : existing?.dateOfBirth || "1900-01-01";
+  const fullName = data.fullName.trim() || existing?.fullName || safeDisplayName;
   const completeness = computeCompleteness({
-    displayName: data.displayName,
-    dateOfBirth: data.dateOfBirth,
+    displayName: safeDisplayName,
+    dateOfBirth: safeDateOfBirth,
     gender: data.gender,
     heightCm: data.heightCm,
     maritalStatus: data.maritalStatus,
     about: data.about,
-    livesInKolkata: data.livesInKolkata,
+    livesInKolkata: inferredLivesInKolkata,
     currentLocalityId,
     willingToSettleInKolkata: data.willingToSettleInKolkata,
     settlementAreaIds,
@@ -185,20 +236,29 @@ export async function saveProfileAction(
     photoCount: photoRows.length,
   });
 
+  const hasHoroscopeData = Boolean(
+    data.gotra ||
+      data.rashi ||
+      data.nakshatra ||
+      data.manglikStatus ||
+      data.birthTime ||
+      data.birthPlace,
+  );
+
   const coreValues = {
-    displayName: data.displayName,
+    displayName: safeDisplayName,
     fullName,
-    dateOfBirth: data.dateOfBirth,
+    dateOfBirth: safeDateOfBirth,
     gender: data.gender,
     heightCm: data.heightCm,
     maritalStatus: data.maritalStatus,
-    community: data.community,
+    community: null,
     caste: data.caste,
     about: data.about,
-    livesInKolkata: data.livesInKolkata,
-    currentLocalityId: data.livesInKolkata ? currentLocalityId : currentLocalityId,
-    currentCity: data.livesInKolkata ? data.currentCity ?? "Kolkata" : data.currentCity ?? "Outside Kolkata",
-    currentState: data.currentState ?? (data.livesInKolkata ? "West Bengal" : null),
+    livesInKolkata: inferredLivesInKolkata,
+    currentLocalityId,
+    currentCity: data.currentCity ?? (inferredLivesInKolkata ? "Kolkata" : "Not specified"),
+    currentState: data.currentState ?? (inferredLivesInKolkata ? "West Bengal" : null),
     currentCountry: data.currentCountry || "India",
     currentDistrict: data.currentDistrict,
     currentNeighbourhood: data.currentNeighbourhood,
@@ -234,7 +294,7 @@ export async function saveProfileAction(
     fatherOccupation: data.fatherOccupation,
     motherOccupation: data.motherOccupation,
     siblings: data.siblings,
-    familyLocation: data.familyLocation,
+    familyLocation: null,
     diet: data.diet,
     smoking: data.smoking,
     drinking: data.drinking,
@@ -247,7 +307,7 @@ export async function saveProfileAction(
     manglikStatus: data.manglikStatus,
     birthTime: data.birthTime,
     birthPlace: data.birthPlace,
-    horoscopeVisible: data.horoscopeVisible,
+    horoscopeVisible: hasHoroscopeData ? data.horoscopeVisible : false,
     completeness,
     status,
     rejectionReason,

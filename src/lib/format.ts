@@ -103,6 +103,16 @@ export function formatHeight(cm: number | null | undefined): { ft: number; inch:
   return { ft: Math.floor(totalInches / 12), inch: totalInches % 12 };
 }
 
+export function feetInchesToCm(ft: number, inch: number): number {
+  return Math.round((ft * 12 + inch) * 2.54);
+}
+
+export function formatHeightImperial(cm: number | null | undefined): string {
+  const parsed = formatHeight(cm);
+  if (!parsed) return "";
+  return `${parsed.ft}'${parsed.inch}"`;
+}
+
 export function initials(name: string): string {
   const trimmed = name.trim();
   if (!trimmed) return "শু";

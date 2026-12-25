@@ -48,8 +48,8 @@ const optionalEnum = <T extends string>(values: readonly T[]) =>
 
 export const preferencesSchema = z
   .object({
-    minAge: z.coerce.number().int().min(21).max(70),
-    maxAge: z.coerce.number().int().min(21).max(70),
+    minAge: z.coerce.number().int().min(18).max(70),
+    maxAge: z.coerce.number().int().min(18).max(70),
     minHeightCm: optionalInt(120, 230),
     maxHeightCm: optionalInt(120, 230),
     maritalStatuses: z.array(z.enum(MARITAL_STATUSES)).min(1),
@@ -58,8 +58,8 @@ export const preferencesSchema = z
     preferredAreaIds: z.array(z.string().min(1)).max(250),
     settlementRequired: z.boolean(),
     dietPreferences: z.array(z.enum(DIETS)).max(10),
-    communityPreferences: z.array(z.string().trim().min(1).max(60)).max(20),
-    castePreferences: z.array(z.enum(CASTE_PREFERENCES as unknown as [string, ...string[]])).max(20).default([]),
+    communityPreferences: z.array(z.string().trim().min(1).max(60)).max(20).default([]),
+    castePreferences: z.array(z.enum(CASTE_PREFERENCES as unknown as [string, ...string[]])).max(30).default([]),
     familyExpectations: z.string().trim().max(800).default(""),
     otherExpectations: z.string().trim().max(800).default(""),
   })
@@ -79,16 +79,16 @@ export type PreferencesInput = z.input<typeof preferencesSchema>;
 export type PreferencesData = z.output<typeof preferencesSchema>;
 
 export const profilePayloadSchema = z.object({
-  displayName: z.string().trim().min(1).max(50),
+  displayName: z.string().trim().max(50).default(""),
   fullName: z.string().max(100).nullish().transform((value) => (value ?? "").trim()),
-  dateOfBirth: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "invalid_date"),
+  dateOfBirth: z.string().max(10).default(""),
   gender: z.enum(GENDERS),
   heightCm: optionalInt(100, 250),
   maritalStatus: z.enum(MARITAL_STATUSES),
   community: optionalText(60),
   caste: z.enum(CASTES).nullish().transform((v) => v ?? null),
   about: z.string().max(2000).nullish().transform((value) => (value ?? "").trim()),
-  livesInKolkata: z.boolean(),
+  livesInKolkata: z.boolean().default(false),
   currentLocalityId: optionalText(64),
   currentCity: optionalText(80),
   currentState: optionalText(80),
@@ -100,12 +100,12 @@ export const profilePayloadSchema = z.object({
   hometownCity: optionalText(80),
   hometownState: optionalText(80),
   hometownCountry: z.string().trim().max(80).default("India"),
-  willingToSettleInKolkata: z.boolean(),
+  willingToSettleInKolkata: z.boolean().default(true),
   settlementIntention: z.enum(SETTLEMENT_INTENTIONS).default("yes_definitely"),
-  settlementTimeline: z.enum(SETTLEMENT_TIMELINES),
-  settlementAreaIds: z.array(z.string().min(1)).max(250),
+  settlementTimeline: z.enum(SETTLEMENT_TIMELINES).default("after_marriage"),
+  settlementAreaIds: z.array(z.string().min(1)).max(250).default([]),
   workLocation: optionalText(120),
-  openToRelocateWithinKolkata: z.boolean(),
+  openToRelocateWithinKolkata: z.boolean().default(true),
   qualification: optionalEnum(EDUCATION_LEVELS),
   institution: optionalText(120),
   occupation: optionalText(120),
@@ -124,6 +124,7 @@ export const profilePayloadSchema = z.object({
   interests: z
     .array(z.string().trim().min(1).max(40))
     .max(20)
+    .default([])
     .transform((values) => Array.from(new Set(values))),
   lifestyle: z.string().max(1000).nullish().transform((value) => (value ?? "").trim()),
   religiousPractices: z.string().max(1000).nullish().transform((value) => (value ?? "").trim()),
@@ -167,13 +168,8 @@ export function validateProfileForReview(data: ProfileData): ReviewValidation {
   if (data.fullName.length < 2) fields.push("fullName");
   if (!data.heightCm) fields.push("heightCm");
   if (data.about.length < 40) fields.push("about");
-  if (data.settlementIntention === "no_elsewhere") fields.push("settlementIntention");
-  if (!data.livesInKolkata && !data.willingToSettleInKolkata && data.settlementIntention === "no_elsewhere") {
-    fields.push("willingToSettleInKolkata");
-  }
-  if (data.livesInKolkata && !data.currentLocalityId) fields.push("currentLocalityId");
-  if (!data.livesInKolkata && !data.currentCity) fields.push("currentCity");
-  if (data.settlementAreaIds.length === 0) fields.push("settlementAreaIds");
+  if (data.settlementIntention !== "yes_definitely") fields.push("settlementIntention");
+  if (!data.currentCity && !data.currentLocalityId) fields.push("currentCity");
   if (!data.qualification) fields.push("qualification");
   if (!data.occupation) fields.push("occupation");
   if (!data.familyType) fields.push("familyType");
@@ -221,6 +217,7 @@ export function parsePreferencesFromForm(formData: FormData): PreferencesData | 
         .map((part) => part.trim())
         .filter(Boolean),
     ),
+    castePreferences: getAll("castePreferences"),
     familyExpectations: get("familyExpectations").trim(),
     otherExpectations: get("otherExpectations").trim(),
   };

@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
-import { Check, Loader2, LocateFixed, MapPin, Pencil } from "lucide-react";
+import { useMemo, useState } from "react";
+import { Check, Loader2, LocateFixed, MapPin, Pencil, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Field, Input } from "@/components/ui/form";
+import { Field, Select } from "@/components/ui/form";
 import { formatCurrentResidence } from "@/lib/domain/geo";
+import { WorldPlaceSelector } from "@/components/app/world-place-selector";
 
 export type CurrentLocationValue = {
   currentCountry: string;
@@ -15,6 +16,8 @@ export type CurrentLocationValue = {
   currentPostalCode: string | null;
   locationConfirmed: boolean;
 };
+
+type LocationOption = { id: string; name: string; nameBn: string; zone: string };
 
 type DetectedPreview = {
   country: string;
@@ -27,14 +30,64 @@ type DetectedPreview = {
   matchedLocalityName: string | null;
 };
 
+const GREATER_KOLKATA_CITIES = new Set([
+  "kolkata",
+  "calcutta",
+  "howrah",
+  "salt lake",
+  "bidhannagar",
+  "new town",
+  "rajarhat",
+  "dum dum",
+  "barrackpore",
+  "barasat",
+  "serampore",
+  "uttarpara",
+  "chandannagar",
+  "chinsurah",
+  "kalyani",
+  "sonarpur",
+  "baruipur",
+  "budge budge",
+  "panihati",
+  "kamarhati",
+  "khardah",
+  "titagarh",
+  "bhatpara",
+  "naihati",
+  "halisahar",
+  "kanchrapara",
+  "garulia",
+  "bansberia",
+  "bhadreswar",
+  "champdani",
+  "konnagar",
+  "rishra",
+  "uluberia",
+  "maheshtala",
+  "pujali",
+  "rajpur",
+  "madhyamgram",
+]);
+
+export function isGreaterKolkataCity(country: string, city: string | null): boolean {
+  const c = (country || "").trim().toLowerCase();
+  if (c && c !== "india" && c !== "in") return false;
+  return GREATER_KOLKATA_CITIES.has((city || "").trim().toLowerCase());
+}
+
 export function LocationDetector({
   value,
   locale,
+  locations = [],
+  currentLocalityId = "",
   onChange,
   onKolkataLocalityDetected,
 }: {
   value: CurrentLocationValue;
   locale: "bn" | "en";
+  locations?: LocationOption[];
+  currentLocalityId?: string;
   onChange: (next: CurrentLocationValue) => void;
   onKolkataLocalityDetected?: (localityId: string | null) => void;
 }) {
@@ -43,11 +96,21 @@ export function LocationDetector({
   const [detectError, setDetectError] = useState<string | null>(null);
   const [detected, setDetected] = useState<DetectedPreview | null>(null);
   const [manualOpen, setManualOpen] = useState(
-    Boolean(value.currentCity || value.currentCountry !== "India" || !value.locationConfirmed),
+    Boolean(!value.locationConfirmed || !value.currentCity),
+  );
+
+  const inGreaterKolkata = useMemo(
+    () => Boolean(currentLocalityId || isGreaterKolkataCity(value.currentCountry, value.currentCity)),
+    [currentLocalityId, value.currentCountry, value.currentCity],
+  );
+
+  const selectedBroadArea = useMemo(
+    () => locations.find((l) => l.id === currentLocalityId) ?? null,
+    [locations, currentLocalityId],
   );
 
   const formattedCurrent = formatCurrentResidence({
-    neighbourhood: value.currentNeighbourhood,
+    neighbourhood: selectedBroadArea ? (isBn ? selectedBroadArea.nameBn : selectedBroadArea.name) : null,
     city: value.currentCity,
     state: value.currentState,
     country: value.currentCountry,
@@ -58,8 +121,8 @@ export function LocationDetector({
     if (typeof navigator === "undefined" || !navigator.geolocation) {
       setDetectError(
         isBn
-          ? "এই ব্রাউজারে লোকেশন ডিটেকশন উপলব্ধ নয়। অনুগ্রহ করে নিচে নিজে লিখুন।"
-          : "Location detection is not available in this browser. Please enter your location manually below.",
+          ? "এই ব্রাউজারে লোকেশন ডিটেকশন উপলব্ধ নয়। নিচের তালিকা থেকে বেছে নিন।"
+          : "Location detection is not available in this browser. Please select from the list below.",
       );
       setManualOpen(true);
       return;
@@ -101,8 +164,8 @@ export function LocationDetector({
         } catch {
           setDetectError(
             isBn
-              ? "বর্তমান লোকেশন শনাক্ত করা যায়নি। অনুগ্রহ করে নিচে নিজে লিখুন।"
-              : "Could not detect your current location. Please enter it manually below.",
+              ? "বর্তমান লোকেশন শনাক্ত করা যায়নি। নিচের তালিকা থেকে বেছে নিন।"
+              : "Could not detect your current location. Please select from the list below.",
           );
           setManualOpen(true);
         } finally {
@@ -113,8 +176,8 @@ export function LocationDetector({
         setDetecting(false);
         setDetectError(
           isBn
-            ? "লোকেশন অনুমতি দেওয়া হয়নি। অনুগ্রহ করে নিচে আপনার বর্তমান ঠিকানার শহর ও দেশ লিখুন।"
-            : "Location permission was denied. Please enter your current city and country manually below.",
+            ? "লোকেশন অনুমতি দেওয়া হয়নি। নিচের তালিকা থেকে আপনার দেশ, রাজ্য ও শহর বেছে নিন।"
+            : "Location permission was denied. Please select your country, state, and city below.",
         );
         setManualOpen(true);
       },
@@ -129,8 +192,8 @@ export function LocationDetector({
       currentState: detected.state || null,
       currentCity: detected.city || null,
       currentDistrict: detected.district || null,
-      currentNeighbourhood: detected.locality || null,
-      currentPostalCode: detected.postalCode || null,
+      currentNeighbourhood: detected.matchedLocalityName || null,
+      currentPostalCode: null,
       locationConfirmed: true,
     });
     if (onKolkataLocalityDetected) {
@@ -145,12 +208,13 @@ export function LocationDetector({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="text-sm font-semibold text-ink">
-            {isBn ? "বর্তমান বসবাসের স্থান (সারা বিশ্ব)" : "Current residential location (worldwide)"}
+            {isBn ? "বর্তমান বসবাসের স্থান" : "Current residential location"}
           </p>
-          <p className="text-xs text-muted">
+          <p className="mt-0.5 flex items-center gap-1.5 text-xs text-muted">
+            <ShieldCheck className="size-3.5 text-moss" aria-hidden />
             {isBn
-              ? "সঠিক GPS স্থানাঙ্ক সংরক্ষণ করা হয় না — কেবল দেশ, রাজ্য ও শহর রাখা হয়।"
-              : "Precise GPS coordinates are never stored — only your country, state, and city/locality."}
+              ? "গোপনীয়তার জন্য কেবল বৃহত্তর এলাকা ও শহর সংরক্ষণ করা হয়—কোনো সঠিক ঠিকানা বা GPS নয়।"
+              : "For your privacy, only broad area and city are stored — never your street address or GPS coordinates."}
           </p>
         </div>
         <Button type="button" variant="secondary" size="sm" onClick={handleDetect} disabled={detecting}>
@@ -177,20 +241,12 @@ export function LocationDetector({
           <p className="mt-1 flex items-center gap-1.5 text-sm font-semibold text-ink">
             <MapPin className="size-4 text-sindoor" aria-hidden />
             {formatCurrentResidence({
-              neighbourhood: detected.locality,
+              neighbourhood: detected.matchedLocalityName ?? detected.locality,
               city: detected.city,
               state: detected.state,
               country: detected.country,
             })}
-            {detected.postalCode ? ` (${detected.postalCode})` : ""}
           </p>
-          {detected.matchedLocalityName ? (
-            <p className="mt-1 text-xs font-medium text-moss">
-              {isBn
-                ? `বৃহত্তর কলকাতা পরিষেবা এলাকা শনাক্ত হয়েছে: ${detected.matchedLocalityName}`
-                : `Matched Greater Kolkata service area: ${detected.matchedLocalityName}`}
-            </p>
-          ) : null}
           <p className="mt-2.5 text-xs font-semibold text-ink">
             {isBn ? "এটিই কি আপনার বর্তমান বসবাসের স্থান?" : "Is this your current residential location?"}
           </p>
@@ -209,7 +265,7 @@ export function LocationDetector({
               }}
             >
               <Pencil className="size-3.5" aria-hidden />
-              {isBn ? "না, নিজে লিখব" : "No, enter manually"}
+              {isBn ? "না, তালিকা থেকে বাছব" : "No, choose from list"}
             </Button>
           </div>
         </div>
@@ -226,62 +282,72 @@ export function LocationDetector({
             onClick={() => setManualOpen(true)}
             className="text-xs font-semibold text-ink underline underline-offset-2"
           >
-            {isBn ? "পরিবর্তন করুন" : "Edit"}
+            {isBn ? "পরিবর্তন করুন" : "Change"}
           </button>
         </div>
       ) : null}
 
       {manualOpen ? (
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Field label={isBn ? "দেশ" : "Country"} htmlFor="currentCountry" required>
-            <Input
-              id="currentCountry"
-              value={value.currentCountry}
-              onChange={(e) => onChange({ ...value, currentCountry: e.target.value, locationConfirmed: true })}
-              placeholder="e.g. India, UK, Canada"
-              maxLength={80}
-            />
-          </Field>
-          <Field label={isBn ? "রাজ্য / প্রদেশ" : "State / Province"} htmlFor="currentState">
-            <Input
-              id="currentState"
-              value={value.currentState ?? ""}
-              onChange={(e) => onChange({ ...value, currentState: e.target.value || null, locationConfirmed: true })}
-              placeholder="e.g. West Bengal, Maharashtra, England"
-              maxLength={80}
-            />
-          </Field>
-          <Field label={isBn ? "শহর / জেলা" : "City / District"} htmlFor="currentCity" required>
-            <Input
-              id="currentCity"
-              value={value.currentCity ?? ""}
-              onChange={(e) => onChange({ ...value, currentCity: e.target.value || null, locationConfirmed: true })}
-              placeholder="e.g. Kolkata, Mumbai, London, Toronto"
-              maxLength={80}
-            />
-          </Field>
-          <Field label={isBn ? "এলাকা / পাড়া" : "Locality / Neighbourhood"} htmlFor="currentNeighbourhood">
-            <Input
-              id="currentNeighbourhood"
-              value={value.currentNeighbourhood ?? ""}
-              onChange={(e) =>
-                onChange({ ...value, currentNeighbourhood: e.target.value || null, locationConfirmed: true })
+        <div className="space-y-3">
+          <WorldPlaceSelector
+            country={value.currentCountry || "India"}
+            state={value.currentState}
+            city={value.currentCity}
+            locale={locale}
+            idPrefix="current"
+            onChange={(next) => {
+              const stillKolkata = isGreaterKolkataCity(next.country, next.city);
+              onChange({
+                ...value,
+                currentCountry: next.country,
+                currentState: next.state,
+                currentCity: next.city,
+                currentDistrict: null,
+                currentNeighbourhood: stillKolkata ? value.currentNeighbourhood : null,
+                currentPostalCode: null,
+                locationConfirmed: Boolean(next.city),
+              });
+              if (!stillKolkata && onKolkataLocalityDetected) {
+                onKolkataLocalityDetected(null);
               }
-              placeholder="e.g. Salt Lake, Bandra, Canary Wharf"
-              maxLength={80}
-            />
-          </Field>
-          <Field label={isBn ? "পিন / পোস্টাল কোড" : "Postal code"} htmlFor="currentPostalCode">
-            <Input
-              id="currentPostalCode"
-              value={value.currentPostalCode ?? ""}
-              onChange={(e) =>
-                onChange({ ...value, currentPostalCode: e.target.value || null, locationConfirmed: true })
+            }}
+          />
+
+          {inGreaterKolkata && locations.length > 0 ? (
+            <Field
+              label={isBn ? "বৃহত্তর কলকাতার এলাকা (বৃহৎ অঞ্চল)" : "Broad Greater Kolkata area"}
+              htmlFor="currentLocalityId"
+              hint={
+                isBn
+                  ? "যাদবপুর, বাঘাযতীন, সল্টলেক ইত্যাদি বৃহত্তর এলাকা বেছে নিন।"
+                  : "Choose a broad area such as Jadavpur, Baghajatin, Salt Lake, etc."
               }
-              placeholder="e.g. 700091"
-              maxLength={20}
-            />
-          </Field>
+            >
+              <Select
+                id="currentLocalityId"
+                value={currentLocalityId}
+                onChange={(e) => {
+                  const id = e.target.value || null;
+                  const loc = locations.find((l) => l.id === id);
+                  if (onKolkataLocalityDetected) onKolkataLocalityDetected(id);
+                  onChange({
+                    ...value,
+                    currentNeighbourhood: loc ? (isBn ? loc.nameBn : loc.name) : null,
+                    locationConfirmed: true,
+                  });
+                }}
+              >
+                <option value="">
+                  {isBn ? "বৃহত্তর এলাকা বেছে নিন (ঐচ্ছিক)" : "Select broad area (optional)"}
+                </option>
+                {locations.map((loc) => (
+                  <option key={loc.id} value={loc.id}>
+                    {isBn ? loc.nameBn : loc.name}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+          ) : null}
         </div>
       ) : null}
     </div>
