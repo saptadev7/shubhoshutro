@@ -35,7 +35,7 @@ export async function updateNotificationPrefsAction(
 
   const db = await getDb();
   await db.update(users).set({ notificationPrefs: prefs }).where(eq(users.id, user.id));
-  revalidatePath("/me/settings");
+  revalidatePath("/settings");
   return actionSuccess("prefs_saved");
 }
 

@@ -168,11 +168,11 @@ export default async function HomePage() {
         }
         actions={
           <>
-            <Link href="/search" className={buttonVariants({ variant: "outline", size: "sm" })}>
+            <Link href="/discover" className={buttonVariants({ variant: "outline", size: "sm" })}>
               <Search aria-hidden />
               {t.home.quickSearch}
             </Link>
-            <Link href="/me/edit" className={buttonVariants({ size: "sm" })}>
+            <Link href="/profile/edit" className={buttonVariants({ size: "sm" })}>
               {t.me.editProfile}
             </Link>
           </>
@@ -186,7 +186,7 @@ export default async function HomePage() {
           title={t.home.pendingTitle}
           body={`${t.home.pendingBody} ${t.home.pendingTime}`}
           action={
-            <Link href="/me" className={buttonVariants({ variant: "dark", size: "sm" })}>
+            <Link href="/profile" className={buttonVariants({ variant: "dark", size: "sm" })}>
               {t.nav.myProfile}
             </Link>
           }
@@ -199,7 +199,7 @@ export default async function HomePage() {
           title={t.home.rejectedTitle}
           body={`${t.home.rejectedBody}${profile.rejectionReason ? ` — ${profile.rejectionReason}` : ""}`}
           action={
-            <Link href="/me/edit" className={buttonVariants({ variant: "danger", size: "sm" })}>
+            <Link href="/profile/edit" className={buttonVariants({ variant: "danger", size: "sm" })}>
               {t.me.editProfile}
             </Link>
           }
@@ -237,31 +237,31 @@ export default async function HomePage() {
           <Link
             href="/interests?tab=received"
             className={cn(
-              "group flex items-center gap-3.5 rounded-2xl border p-4 transition-colors",
-              receivedCount > 0 ? "border-ink bg-mustard" : "border-line bg-shankha hover:border-ink/50",
+              "group flex min-h-[72px] items-center gap-3.5 rounded-[12px] border p-4 transition-all active:scale-[0.985]",
+              receivedCount > 0 ? "border-ink bg-mustard shadow-[0_2px_0_0_#080808]" : "border-line-strong bg-shankha hover:border-ink/50",
             )}
           >
-            <span className={cn("flex size-10 shrink-0 items-center justify-center rounded-full border", receivedCount > 0 ? "border-ink bg-ink text-mustard" : "border-line bg-paper text-ink")}>
-              <Inbox className="size-4.5" aria-hidden />
+            <span className={cn("flex size-11 shrink-0 items-center justify-center rounded-full border", receivedCount > 0 ? "border-ink bg-ink text-mustard" : "border-line bg-paper text-ink")}>
+              <Inbox className="size-5" aria-hidden />
             </span>
             <span>
-              <span className="block text-lg font-bold leading-none text-ink">{receivedCount}</span>
-              <span className="mt-1 block text-xs font-medium text-ink/70">{t.home.receivedTitle}</span>
+              <span className="block text-xl font-bold leading-none text-ink">{receivedCount}</span>
+              <span className="mt-1 block text-xs font-semibold text-ink/75">{t.home.receivedTitle}</span>
             </span>
             <ArrowRight className="ml-auto size-4 text-ink/60 transition-transform group-hover:translate-x-0.5" aria-hidden />
           </Link>
-          <div className="flex items-center gap-3.5 rounded-2xl border border-line bg-shankha p-4">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-full border border-line bg-paper text-ink">
-              <Sparkles className="size-4.5" aria-hidden />
+          <div className="flex min-h-[72px] items-center gap-3.5 rounded-[12px] border border-line bg-shankha p-4">
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-full border border-line bg-paper text-ink">
+              <Sparkles className="size-5" aria-hidden />
             </span>
             <span>
-              <span className="block text-lg font-bold leading-none text-ink">{newCount}</span>
+              <span className="block text-xl font-bold leading-none text-ink">{newCount}</span>
               <span className="mt-1 block text-xs font-medium text-muted">{isBn ? "এই সপ্তাহে নতুন সদস্য" : "New members this week"}</span>
             </span>
           </div>
-          <div className="flex items-center gap-3.5 rounded-2xl border border-line bg-shankha p-4">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-full border border-line bg-paper text-ink">
-              <CheckCircle2 className="size-4.5" aria-hidden />
+          <div className="flex min-h-[72px] items-center gap-3.5 rounded-[12px] border border-line bg-shankha p-4">
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-full border border-line bg-paper text-ink">
+              <CheckCircle2 className="size-5" aria-hidden />
             </span>
             <span>
               <span className="block text-sm font-bold leading-tight text-ink">
@@ -275,7 +275,7 @@ export default async function HomePage() {
                   : `Photographs: ${ownPhotoCount} of ${MAX_PHOTOS_PER_PROFILE}`}
               </span>
             </span>
-            <Link href={ownPhotoCount === 0 ? "/me" : "/me/edit"} className="ml-auto text-[11px] font-bold text-ink underline decoration-mustard decoration-2 underline-offset-2">
+            <Link href={ownPhotoCount === 0 ? "/profile" : "/profile/edit"} className="ml-auto inline-flex min-h-10 items-center text-xs font-bold text-ink underline decoration-mustard decoration-2 underline-offset-4">
               {ownPhotoCount === 0 ? (isBn ? "প্রথম ছবি যোগ করুন" : "Add your first photo") : t.common.edit}
             </Link>
           </div>
@@ -312,7 +312,7 @@ export default async function HomePage() {
             <h2 className="font-editorial text-2xl font-bold leading-tight text-ink">{t.home.recommendedTitle}</h2>
             <p className="mt-1 text-sm text-muted">{t.home.recommendedSub}</p>
           </div>
-          <Link href="/search" className="hidden shrink-0 items-center gap-1 text-xs font-semibold text-ink underline decoration-mustard decoration-2 underline-offset-4 sm:inline-flex">
+          <Link href="/discover" className="hidden shrink-0 items-center gap-1 text-xs font-semibold text-ink underline decoration-mustard decoration-2 underline-offset-4 sm:inline-flex">
             {t.common.viewAll}
             <ArrowRight className="size-3.5" aria-hidden />
           </Link>
@@ -329,7 +329,7 @@ export default async function HomePage() {
             </span>
             <h3 className="mt-4 text-base font-bold text-ink">{t.home.emptyTitle}</h3>
             <p className="mx-auto mt-1.5 max-w-md text-sm leading-relaxed text-muted">{t.home.emptyBody}</p>
-            <Link href="/me/preferences" className={buttonVariants({ size: "sm", className: "mt-5" })}>
+            <Link href="/profile/preferences" className={buttonVariants({ size: "sm", className: "mt-5" })}>
               <Settings2 aria-hidden />
               {t.home.quickPreferences}
             </Link>
@@ -395,11 +395,11 @@ export default async function HomePage() {
           </p>
         </div>
         <div className="mt-5 flex flex-wrap gap-2 sm:mt-0 sm:shrink-0">
-          <Link href="/me/privacy" className={buttonVariants({ variant: "inverse", size: "sm" })}>
+          <Link href="/settings/privacy" className={buttonVariants({ variant: "inverse", size: "sm" })}>
             <ShieldCheck aria-hidden />
             {t.nav.privacy}
           </Link>
-          <Link href="/me/preferences" className={buttonVariants({ variant: "outline", size: "sm", className: "border-shankha/25 text-shankha hover:border-mustard hover:bg-shankha/10" })}>
+          <Link href="/profile/preferences" className={buttonVariants({ variant: "outline", size: "sm", className: "border-shankha/25 text-shankha hover:border-mustard hover:bg-shankha/10" })}>
             <Settings2 aria-hidden />
             {t.nav.preferences}
           </Link>

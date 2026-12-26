@@ -62,8 +62,17 @@ export async function GET(request: Request, context: RouteContext) {
     .orderBy(asc(messages.createdAt))
     .limit(validAfter ? 100 : 200);
 
+  const canViewContacts = Boolean(viewer.user.aadhaarVerifiedAt);
+  const dtoRows = rows.map((row) => {
+    const dto = toDto(row);
+    if (dto.kind === "contact" && !canViewContacts) {
+      return { ...dto, body: "LOCKED_AADHAAR_REQUIRED" };
+    }
+    return dto;
+  });
+
   return NextResponse.json(
-    { messages: rows.map(toDto), connected: true, serverTime: now.toISOString() },
+    { messages: dtoRows, connected: true, serverTime: now.toISOString() },
     { headers: { "Cache-Control": "no-store" } },
   );
 }
@@ -103,6 +112,9 @@ export async function POST(request: Request, context: RouteContext) {
   let flagReason: string | null = null;
 
   if (kind === "contact") {
+    if (!viewer.user.aadhaarVerifiedAt) {
+      return NextResponse.json({ error: "aadhaar_required" }, { status: 403 });
+    }
     const existing = await db
       .select({ id: messages.id })
       .from(messages)
@@ -164,7 +176,7 @@ export async function POST(request: Request, context: RouteContext) {
       titleEn: "New message",
       bodyBn: `${viewer.profile.displayName} আপনাকে একটি বার্তা পাঠিয়েছেন: ${preview}`,
       bodyEn: `${viewer.profile.displayName} sent you a message: ${preview}`,
-      link: `/chats/${id}`,
+      link: `/messages/${id}`,
     });
   }
 

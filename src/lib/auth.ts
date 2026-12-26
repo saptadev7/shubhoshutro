@@ -22,6 +22,7 @@ export type SessionUser = {
   id: string;
   phone: string | null;
   phoneVerifiedAt: Date | null;
+  aadhaarVerifiedAt: Date | null;
   email: string | null;
   googleId: string | null;
   role: UserRole;
@@ -113,6 +114,7 @@ export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
       id: users.id,
       phone: users.phone,
       phoneVerifiedAt: users.phoneVerifiedAt,
+      aadhaarVerifiedAt: users.aadhaarVerifiedAt,
       email: users.email,
       googleId: users.googleId,
       role: users.role,
@@ -135,6 +137,7 @@ export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
     id: row.id,
     phone: row.phone,
     phoneVerifiedAt: row.phoneVerifiedAt,
+    aadhaarVerifiedAt: row.aadhaarVerifiedAt,
     email: row.email,
     googleId: row.googleId,
     role: row.role,
@@ -269,6 +272,7 @@ export async function verifyOtp(rawPhone: string, rawCode: string): Promise<OtpV
       id: user.id,
       phone: user.phone,
       phoneVerifiedAt: now,
+      aadhaarVerifiedAt: user.aadhaarVerifiedAt ?? null,
       email: user.email ?? null,
       googleId: user.googleId ?? null,
       role: user.role,
@@ -475,6 +479,7 @@ export async function verifyEmailOtp(rawEmail: string, rawCode: string): Promise
       id: user.id,
       phone: user.phone,
       phoneVerifiedAt: user.phoneVerifiedAt,
+      aadhaarVerifiedAt: user.aadhaarVerifiedAt ?? null,
       email: user.email,
       googleId: user.googleId,
       role: user.role,

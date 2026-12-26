@@ -31,13 +31,14 @@ export function DialogPopup({
         <Dialog.Overlay className="fixed inset-0 z-50 bg-ink/60 backdrop-blur-[2px]" />
         <Dialog.Content
           className={cn(
-            "fixed left-1/2 top-1/2 z-50 max-h-[90dvh] w-[calc(100vw-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-3xl border border-line bg-shankha p-6 text-ink shadow-[var(--shadow-lift)] focus:outline-none sm:p-7",
+            "fixed inset-x-0 bottom-0 z-50 max-h-[90dvh] w-full overflow-y-auto rounded-t-3xl border-t border-line-strong bg-shankha px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-3 text-ink shadow-[var(--shadow-lift)] focus:outline-none sm:inset-auto sm:left-1/2 sm:top-1/2 sm:w-[calc(100vw-2rem)] sm:max-w-lg sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl sm:border sm:p-7",
             className,
           )}
         >
+          <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-line-strong sm:hidden" aria-hidden />
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0 space-y-1.5">
-              <Dialog.Title className="font-editorial text-2xl font-bold leading-snug text-ink">
+              <Dialog.Title className="font-editorial text-xl font-bold leading-snug text-ink sm:text-2xl">
                 {title}
               </Dialog.Title>
               {description ? (
@@ -50,7 +51,7 @@ export function DialogPopup({
               <button
                 type="button"
                 aria-label={closeLabel}
-                className="-mr-1 -mt-1 inline-flex size-9 shrink-0 items-center justify-center rounded-full border border-line bg-paper text-ink transition-colors hover:border-ink"
+                className="-mr-1 -mt-1 inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-line bg-paper text-ink transition-colors hover:border-ink"
               >
                 <X className="size-4" aria-hidden />
               </button>

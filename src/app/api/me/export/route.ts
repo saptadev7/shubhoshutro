@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { desc, eq, or } from "drizzle-orm";
 import { getDb } from "@/db";
 import {
+  biodataShareTokens,
   blocks,
   connections,
   consentRecords,
@@ -29,6 +30,7 @@ export async function GET() {
       id: users.id,
       phone: users.phone,
       phoneVerifiedAt: users.phoneVerifiedAt,
+      aadhaarVerifiedAt: users.aadhaarVerifiedAt,
       email: users.email,
       emailVerifiedAt: users.emailVerifiedAt,
       role: users.role,
@@ -71,6 +73,7 @@ export async function GET() {
       userSavedSearches,
       userConversations,
       sentMessages,
+      shareTokens,
     ] = await Promise.all([
       db.select().from(profilePreferences).where(eq(profilePreferences.profileId, profile.id)).limit(1),
       db
@@ -101,6 +104,15 @@ export async function GET() {
         .from(conversations)
         .where(or(eq(conversations.profileAId, profile.id), eq(conversations.profileBId, profile.id))),
       db.select().from(messages).where(eq(messages.senderProfileId, profile.id)),
+      db
+        .select({
+          id: biodataShareTokens.id,
+          expiresAt: biodataShareTokens.expiresAt,
+          revokedAt: biodataShareTokens.revokedAt,
+          createdAt: biodataShareTokens.createdAt,
+        })
+        .from(biodataShareTokens)
+        .where(eq(biodataShareTokens.profileId, profile.id)),
     ]);
 
     profileData = {
@@ -114,6 +126,7 @@ export async function GET() {
       savedSearches: userSavedSearches,
       conversations: userConversations,
       sentMessages,
+      biodataShareTokens: shareTokens,
     };
   }
 

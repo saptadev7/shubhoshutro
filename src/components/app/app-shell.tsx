@@ -68,30 +68,33 @@ function BottomNavLink({
   badge?: number;
 }) {
   const pathname = usePathname();
-  const active = pathname === href || pathname.startsWith(`${href}/`);
+  const active =
+    href === "/profile"
+      ? pathname === "/profile" || (pathname.startsWith("/profile/") && !pathname.startsWith("/profiles/"))
+      : pathname === href || pathname.startsWith(`${href}/`);
   return (
     <Link
       href={href}
       className={cn(
-        "relative flex flex-1 flex-col items-center justify-center gap-0.5 py-2 text-[10px] font-semibold leading-none transition-colors",
+        "relative flex min-h-[56px] flex-1 flex-col items-center justify-center gap-1 py-1.5 text-[11px] font-semibold leading-none transition-transform active:scale-95",
         active ? "text-ink" : "text-muted",
       )}
       aria-current={active ? "page" : undefined}
     >
       <span
         className={cn(
-          "relative flex h-7 w-11 items-center justify-center rounded-full transition-colors",
-          active && "bg-mustard",
+          "relative flex h-8 w-14 items-center justify-center rounded-full transition-colors",
+          active ? "bg-mustard shadow-[inset_0_0_0_1px_#080808]" : "hover:bg-paper",
         )}
       >
-        <Icon className="size-[18px]" strokeWidth={active ? 2.4 : 1.9} aria-hidden />
+        <Icon className="size-[19px]" strokeWidth={active ? 2.4 : 1.9} aria-hidden />
         {badge && badge > 0 ? (
-          <span className="absolute -right-0.5 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full border border-shankha bg-sindoor px-1 text-[9px] font-bold text-white">
+          <span className="absolute right-1.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full border border-shankha bg-sindoor px-1 text-[9px] font-bold text-white">
             {badge > 9 ? "9+" : badge}
           </span>
         ) : null}
       </span>
-      <span>{label}</span>
+      <span className={cn("truncate max-w-[68px]", active && "font-bold")}>{label}</span>
     </Link>
   );
 }
@@ -114,23 +117,23 @@ export function AppShell({
 
   const primaryNav: NavItem[] = [
     { href: "/home", label: t.nav.home, icon: Home },
-    { href: "/search", label: t.nav.search, icon: Search },
+    { href: "/discover", label: t.nav.search, icon: Search },
     { href: "/interests", label: t.nav.interests, icon: Inbox, badge: counts.interests },
-    { href: "/chats", label: t.nav.chats, icon: MessageCircle, badge: counts.chats },
+    { href: "/messages", label: t.nav.chats, icon: MessageCircle, badge: counts.chats },
     { href: "/shortlist", label: t.nav.shortlist, icon: Bookmark },
     { href: "/notifications", label: t.nav.notifications, icon: Bell, badge: counts.notifications },
-    { href: "/me", label: t.nav.myProfile, icon: UserRound },
+    { href: "/profile", label: t.nav.myProfile, icon: UserRound },
   ];
 
   const secondaryNav: NavItem[] = [
     { href: "/family", label: t.nav.family, icon: UsersRound },
     { href: "/safety", label: t.nav.safety, icon: ShieldCheck },
-    { href: "/me/settings", label: t.nav.settings, icon: Settings },
+    { href: "/settings", label: t.nav.settings, icon: Settings },
   ];
 
   const isActive = (href: string) => {
-    if (href === "/me") {
-      return pathname === "/me" || (pathname.startsWith("/me/") && !pathname.startsWith("/me/settings"));
+    if (href === "/profile") {
+      return pathname === "/profile" || (pathname.startsWith("/profile/") && !pathname.startsWith("/profiles/"));
     }
     return pathname === href || pathname.startsWith(`${href}/`);
   };
@@ -219,7 +222,7 @@ export function AppShell({
         <div className="shrink-0 border-t border-line p-3.5">
           {viewer ? (
             <Link
-              href="/me"
+              href="/profile"
               className="flex items-center gap-3 rounded-2xl border border-line bg-paper/60 p-3 transition-colors hover:border-ink/40"
             >
               <span className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-line bg-mustard text-sm font-bold text-ink">
@@ -256,19 +259,36 @@ export function AppShell({
       </aside>
 
       {/* Mobile header */}
-      <header className="sticky top-0 z-30 flex h-15 items-center justify-between gap-3 border-b border-line bg-shankha/95 px-4 backdrop-blur-md lg:hidden">
-        <Link href="/home" className="flex items-center gap-2" aria-label={t.brand.name}>
+      <header className="sticky top-0 z-30 flex min-h-14 items-center justify-between gap-3 border-b border-line bg-shankha/95 px-4 pt-[env(safe-area-inset-top)] backdrop-blur-md lg:hidden">
+        <Link href="/home" className="flex min-h-11 items-center gap-2" aria-label={t.brand.name}>
           <BrandMark className="size-8" />
-          <span className="font-editorial text-lg font-bold leading-none text-ink">{t.brand.name}</span>
+          <span className="font-editorial text-[19px] font-bold leading-none text-ink">{t.brand.name}</span>
         </Link>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5">
           <LanguageSwitcher />
+          <Link
+            href="/shortlist"
+            aria-label={t.nav.shortlist}
+            className={cn(
+              "flex size-10 items-center justify-center rounded-full border transition-colors active:scale-95",
+              isActive("/shortlist")
+                ? "border-ink bg-mustard text-ink"
+                : "border-line bg-paper text-ink hover:border-ink/40",
+            )}
+          >
+            <Bookmark className="size-[18px]" aria-hidden />
+          </Link>
           <Link
             href="/notifications"
             aria-label={t.nav.notifications}
-            className="relative flex size-9 items-center justify-center rounded-full border border-line bg-paper text-ink"
+            className={cn(
+              "relative flex size-10 items-center justify-center rounded-full border transition-colors active:scale-95",
+              isActive("/notifications")
+                ? "border-ink bg-mustard text-ink"
+                : "border-line bg-paper text-ink hover:border-ink/40",
+            )}
           >
-            <Bell className="size-4" aria-hidden />
+            <Bell className="size-[18px]" aria-hidden />
             {counts.notifications > 0 ? (
               <span className="absolute -right-0.5 -top-0.5 flex size-4 items-center justify-center rounded-full border border-shankha bg-sindoor text-[9px] font-bold text-white">
                 {counts.notifications > 9 ? "9+" : counts.notifications}
@@ -279,7 +299,7 @@ export function AppShell({
       </header>
 
       <div className="lg:pl-68">
-        <main className="mx-auto w-full max-w-6xl px-4 pb-28 pt-5 sm:px-6 sm:pt-7 lg:px-10 lg:pb-16 lg:pt-8">
+        <main className="mx-auto w-full max-w-6xl px-4 pb-24 pt-4 sm:px-6 sm:pt-6 lg:px-10 lg:pb-16 lg:pt-8">
           {children}
         </main>
       </div>
@@ -289,12 +309,12 @@ export function AppShell({
         className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-shankha/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
         aria-label={t.common.menu}
       >
-        <div className="mx-auto flex max-w-lg items-stretch px-2">
+        <div className="mx-auto flex max-w-lg items-stretch px-1.5">
           <BottomNavLink href="/home" label={t.nav.home} icon={Home} />
-          <BottomNavLink href="/search" label={t.nav.search} icon={Search} />
+          <BottomNavLink href="/discover" label={t.nav.search} icon={Search} />
           <BottomNavLink href="/interests" label={t.nav.interests} icon={Inbox} badge={counts.interests} />
-          <BottomNavLink href="/chats" label={t.nav.chats} icon={MessageCircle} badge={counts.chats} />
-          <BottomNavLink href="/me" label={t.nav.profile} icon={UserRound} />
+          <BottomNavLink href="/messages" label={t.nav.chats} icon={MessageCircle} badge={counts.chats} />
+          <BottomNavLink href="/profile" label={t.nav.profile} icon={UserRound} />
         </div>
       </nav>
     </div>

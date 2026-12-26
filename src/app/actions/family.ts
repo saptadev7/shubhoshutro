@@ -191,7 +191,7 @@ export async function redeemManagerInviteAction(
   });
 
   revalidatePath("/family");
-  revalidatePath(`/manage/${invite.profileId}/edit`);
+  revalidatePath(`/family/members/${invite.profileId}/edit`);
   return actionSuccess("access_granted");
 }
 
@@ -222,7 +222,7 @@ export async function removeManagedShortlistAction(
   });
 
   revalidatePath("/family");
-  revalidatePath(`/manage/${profileId}/shortlist`);
+  revalidatePath(`/family/members/${profileId}/shortlist`);
   revalidatePath("/shortlist");
   return actionSuccess("shortlist_removed");
 }

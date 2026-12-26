@@ -185,7 +185,7 @@ export default async function InterestsPage({
     ) : null;
 
   const nav = (
-    <div className="mb-6 flex gap-1.5 overflow-x-auto rounded-2xl border border-line bg-shankha p-1.5">
+    <div className="mb-6 flex gap-1.5 overflow-x-auto rounded-[12px] border border-line-strong bg-paper p-1.5 no-scrollbar">
       {tabs.map((item) => {
         const active = tab === item.key;
         return (
@@ -194,17 +194,17 @@ export default async function InterestsPage({
             href={`/interests?tab=${item.key}`}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-colors",
-              active ? "bg-ink text-shankha" : "text-ink/70 hover:bg-paper hover:text-ink",
+              "flex min-h-11 flex-1 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-[9px] px-3.5 py-2 text-sm font-semibold transition-all active:scale-[0.98]",
+              active ? "bg-mustard text-ink shadow-[inset_0_0_0_1px_#080808]" : "text-ink/70 hover:bg-shankha hover:text-ink",
             )}
           >
-            <item.icon className={cn("size-4", active ? "text-mustard" : "text-muted")} aria-hidden />
+            <item.icon className={cn("size-4", active ? "text-ink" : "text-muted")} aria-hidden />
             {item.label}
             {item.count > 0 ? (
               <span
                 className={cn(
                   "flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[10px] font-bold",
-                  active ? "bg-mustard text-ink" : "bg-paper text-ink",
+                  active ? "bg-ink text-mustard" : "bg-shankha text-ink",
                 )}
               >
                 {item.count}
@@ -228,7 +228,7 @@ export default async function InterestsPage({
             title={t.interests.emptyReceivedTitle}
             body={t.interests.emptyReceivedBody}
             action={
-              <Link href="/search" className={buttonVariants({ size: "sm" })}>
+              <Link href="/discover" className={buttonVariants({ size: "sm" })}>
                 {t.interests.findMatches}
               </Link>
             }
@@ -295,7 +295,7 @@ export default async function InterestsPage({
             title={t.interests.emptySentTitle}
             body={t.interests.emptySentBody}
             action={
-              <Link href="/search" className={buttonVariants({ size: "sm" })}>
+              <Link href="/discover" className={buttonVariants({ size: "sm" })}>
                 {t.interests.findMatches}
               </Link>
             }
@@ -360,7 +360,7 @@ export default async function InterestsPage({
             title={t.interests.emptyAcceptedTitle}
             body={t.interests.emptyAcceptedBody}
             action={
-              <Link href="/search" className={buttonVariants({ size: "sm" })}>
+              <Link href="/discover" className={buttonVariants({ size: "sm" })}>
                 {t.interests.findMatches}
               </Link>
             }
@@ -396,7 +396,7 @@ export default async function InterestsPage({
                   </div>
                   <div className="flex shrink-0 flex-wrap gap-2">
                     {convId ? (
-                      <Link href={`/chats/${convId}`} className={buttonVariants({ size: "sm" })}>
+                      <Link href={`/messages/${convId}`} className={buttonVariants({ size: "sm" })}>
                         <MessageCircle aria-hidden />
                         {t.interests.openChat}
                       </Link>

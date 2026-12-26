@@ -13,7 +13,7 @@ export default async function OnboardingPage() {
   if (user.role !== "member") redirect("/admin");
 
   const viewer = await getViewer();
-  if (viewer && viewer.profile.status === "approved") redirect("/me/edit");
+  if (viewer && viewer.profile.status === "approved") redirect("/profile/edit");
 
   const locations = await getActiveLocations();
   const locationOptions = locations.map((location) => ({

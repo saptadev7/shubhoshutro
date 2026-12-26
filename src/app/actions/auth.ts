@@ -118,9 +118,9 @@ export async function verifyPhoneLinkOtpAction(
   if (!user) return { ok: false, code: "unauthorized" };
   const result = await linkPhoneWithOtp(user.id, rawPhone, code);
   if (!result.ok) return { ok: false, code: result.code };
-  revalidatePath("/me/settings");
-  revalidatePath("/me");
-  revalidatePath("/chats");
+  revalidatePath("/settings");
+  revalidatePath("/profile");
+  revalidatePath("/messages");
   revalidatePath("/onboarding");
   return { ok: true, phone: result.phone };
 }

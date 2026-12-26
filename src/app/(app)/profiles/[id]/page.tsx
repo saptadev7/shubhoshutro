@@ -88,7 +88,7 @@ export default async function ProfileDetailPage({
         title={t.profile.unavailableTitle}
         body={t.profile.unavailableBody}
         action={
-          <Link href="/search" className={buttonVariants({ size: "sm" })}>
+          <Link href="/discover" className={buttonVariants({ size: "sm" })}>
             {t.nav.search}
           </Link>
         }
@@ -145,7 +145,7 @@ export default async function ProfileDetailPage({
           title={t.profile.restrictedTitle}
           body={t.profile.restrictedBody}
           action={
-            <Link href="/search" className={buttonVariants({ size: "sm" })}>
+            <Link href="/discover" className={buttonVariants({ size: "sm" })}>
               {t.nav.search}
             </Link>
           }
@@ -155,7 +155,7 @@ export default async function ProfileDetailPage({
   }
 
   // Relationship state
-  const [connectionRows, interestRows, shortlistRows, photoRows, approvedVerifications] = await Promise.all([
+  const [connectionRows, interestRows, shortlistRows, photoRows] = await Promise.all([
     isOwn
       ? Promise.resolve([])
       : db
@@ -280,7 +280,7 @@ export default async function ProfileDetailPage({
   return (
     <div>
       <Link
-        href="/search"
+        href="/discover"
         className="mb-4 inline-flex items-center gap-1.5 text-xs font-medium text-muted hover:text-ink"
       >
         <ArrowLeft className="size-3.5" aria-hidden />
@@ -296,7 +296,7 @@ export default async function ProfileDetailPage({
               <Badge tone="mustard">{t.enums.profileStatus[target.status]}</Badge>
             ) : null}
           </span>
-          <Link href="/me/edit" className={buttonVariants({ variant: "dark", size: "xs" })}>
+          <Link href="/profile/edit" className={buttonVariants({ variant: "dark", size: "xs" })}>
             <Pencil aria-hidden />
             {t.me.editProfile}
           </Link>
@@ -327,7 +327,7 @@ export default async function ProfileDetailPage({
           {!isOwn ? (
             <Card className="space-y-2.5 p-4">
               {conversationId ? (
-                <Link href={`/chats/${conversationId}`} className={buttonVariants({ className: "w-full" })}>
+                <Link href={`/messages/${conversationId}`} className={buttonVariants({ className: "w-full" })}>
                   <MessageCircle aria-hidden />
                   {t.profile.openChat}
                 </Link>
@@ -477,28 +477,6 @@ export default async function ProfileDetailPage({
               {target.qualification ? <Badge>{t.enums.education[target.qualification]}</Badge> : null}
               {target.diet ? <Badge>{t.enums.diet[target.diet]}</Badge> : null}
               {target.community ? <Badge>{target.community}</Badge> : null}
-              {approvedVerifications.map((v) => (
-                <Badge key={v.type} tone="moss">
-                  <BadgeCheck className="size-3" aria-hidden />
-                  {v.type === "identity"
-                    ? isBn
-                      ? "পরিচয় যাচাইকৃত"
-                      : "Identity checked"
-                    : v.type === "photo"
-                      ? isBn
-                        ? "সেলফি যাচাইকৃত"
-                        : "Photo verified"
-                      : v.type === "education"
-                        ? isBn
-                          ? "শিক্ষা যাচাইকৃত"
-                          : "Education verified"
-                        : v.type === "profession"
-                          ? isBn
-                            ? "পেশা যাচাইকৃত"
-                            : "Profession verified"
-                          : v.type}
-                </Badge>
-              ))}
             </div>
           </Card>
 
@@ -693,7 +671,7 @@ export default async function ProfileDetailPage({
             <Card className="p-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="font-editorial text-lg font-bold text-ink">
-                  {isBn ? "জ্যোতিষ ও প্রথাগত তথ্য" : "Horoscope & Traditional Details"}
+                  {isBn ? "জ্যোতিষ ও জন্ম তথ্য" : "Horoscope & Birth Details"}
                 </h2>
                 {!target.horoscopeVisible ? (
                   <Badge className="text-[10px]">
@@ -701,16 +679,80 @@ export default async function ProfileDetailPage({
                   </Badge>
                 ) : null}
               </div>
-              <dl className="mt-3 grid gap-x-6 gap-y-2.5 sm:grid-cols-2">
-                {target.gotra ? <DetailRow label={isBn ? "গোত্র" : "Gotra"} value={target.gotra} /> : null}
-                {target.rashi ? <DetailRow label={isBn ? "রাশি" : "Rashi"} value={target.rashi} /> : null}
-                {target.nakshatra ? <DetailRow label={isBn ? "নক্ষত্র" : "Nakshatra"} value={target.nakshatra} /> : null}
-                {target.manglikStatus ? (
-                  <DetailRow label={isBn ? "মাঙ্গলিক অবস্থা" : "Manglik status"} value={target.manglikStatus.replace(/_/g, " ")} />
-                ) : null}
-                {target.birthTime ? <DetailRow label={isBn ? "জন্ম সময়" : "Birth time"} value={target.birthTime} /> : null}
-                {target.birthPlace ? <DetailRow label={isBn ? "জন্মস্থান" : "Birth place"} value={target.birthPlace} /> : null}
-              </dl>
+              {!isOwn &&
+              (viewer.profile.gotra ||
+                viewer.profile.rashi ||
+                viewer.profile.nakshatra ||
+                viewer.profile.manglikStatus ||
+                viewer.profile.birthTime ||
+                viewer.profile.birthPlace) ? (
+                <div className="mt-3 overflow-x-auto">
+                  <table className="w-full text-left text-sm">
+                    <thead>
+                      <tr className="border-b border-line text-[11px] font-bold uppercase tracking-wide text-muted">
+                        <th className="py-2 pr-3">{isBn ? "বিষয়" : "Detail"}</th>
+                        <th className="py-2 pr-3">{target.displayName}</th>
+                        <th className="py-2">{isBn ? "আপনার তথ্য" : "Yours"}</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-line">
+                      {(target.gotra || viewer.profile.gotra) ? (
+                        <tr>
+                          <td className="py-2.5 pr-3 text-xs font-medium text-muted">{isBn ? "গোত্র" : "Gotra"}</td>
+                          <td className="py-2.5 pr-3 font-medium text-ink">{target.gotra || "—"}</td>
+                          <td className="py-2.5 text-muted">{viewer.profile.gotra || "—"}</td>
+                        </tr>
+                      ) : null}
+                      {(target.rashi || viewer.profile.rashi) ? (
+                        <tr>
+                          <td className="py-2.5 pr-3 text-xs font-medium text-muted">{isBn ? "রাশি" : "Rashi"}</td>
+                          <td className="py-2.5 pr-3 font-medium text-ink">{target.rashi || "—"}</td>
+                          <td className="py-2.5 text-muted">{viewer.profile.rashi || "—"}</td>
+                        </tr>
+                      ) : null}
+                      {(target.nakshatra || viewer.profile.nakshatra) ? (
+                        <tr>
+                          <td className="py-2.5 pr-3 text-xs font-medium text-muted">{isBn ? "নক্ষত্র" : "Nakshatra"}</td>
+                          <td className="py-2.5 pr-3 font-medium text-ink">{target.nakshatra || "—"}</td>
+                          <td className="py-2.5 text-muted">{viewer.profile.nakshatra || "—"}</td>
+                        </tr>
+                      ) : null}
+                      {(target.manglikStatus || viewer.profile.manglikStatus) ? (
+                        <tr>
+                          <td className="py-2.5 pr-3 text-xs font-medium text-muted">{isBn ? "মাঙ্গলিক" : "Manglik"}</td>
+                          <td className="py-2.5 pr-3 font-medium text-ink">{target.manglikStatus ? target.manglikStatus.replace(/_/g, " ") : "—"}</td>
+                          <td className="py-2.5 text-muted">{viewer.profile.manglikStatus ? viewer.profile.manglikStatus.replace(/_/g, " ") : "—"}</td>
+                        </tr>
+                      ) : null}
+                      {(target.birthTime || viewer.profile.birthTime) ? (
+                        <tr>
+                          <td className="py-2.5 pr-3 text-xs font-medium text-muted">{isBn ? "জন্ম সময়" : "Birth time"}</td>
+                          <td className="py-2.5 pr-3 font-medium text-ink">{target.birthTime || "—"}</td>
+                          <td className="py-2.5 text-muted">{viewer.profile.birthTime || "—"}</td>
+                        </tr>
+                      ) : null}
+                      {(target.birthPlace || viewer.profile.birthPlace) ? (
+                        <tr>
+                          <td className="py-2.5 pr-3 text-xs font-medium text-muted">{isBn ? "জন্মস্থান" : "Birth place"}</td>
+                          <td className="py-2.5 pr-3 font-medium text-ink">{target.birthPlace || "—"}</td>
+                          <td className="py-2.5 text-muted">{viewer.profile.birthPlace || "—"}</td>
+                        </tr>
+                      ) : null}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <dl className="mt-3 grid gap-x-6 gap-y-2.5 sm:grid-cols-2">
+                  {target.gotra ? <DetailRow label={isBn ? "গোত্র" : "Gotra"} value={target.gotra} /> : null}
+                  {target.rashi ? <DetailRow label={isBn ? "রাশি" : "Rashi"} value={target.rashi} /> : null}
+                  {target.nakshatra ? <DetailRow label={isBn ? "নক্ষত্র" : "Nakshatra"} value={target.nakshatra} /> : null}
+                  {target.manglikStatus ? (
+                    <DetailRow label={isBn ? "মাঙ্গলিক অবস্থা" : "Manglik status"} value={target.manglikStatus.replace(/_/g, " ")} />
+                  ) : null}
+                  {target.birthTime ? <DetailRow label={isBn ? "জন্ম সময়" : "Birth time"} value={target.birthTime} /> : null}
+                  {target.birthPlace ? <DetailRow label={isBn ? "জন্মস্থান" : "Birth place"} value={target.birthPlace} /> : null}
+                </dl>
+              )}
             </Card>
           ) : null}
 

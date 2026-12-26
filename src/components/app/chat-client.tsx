@@ -74,6 +74,7 @@ export type ChatClientProps = {
   active: boolean;
   muted: boolean;
   endedByMe: boolean;
+  viewerAadhaarVerified?: boolean;
 };
 
 export function ChatClient({
@@ -89,6 +90,7 @@ export function ChatClient({
   active,
   muted: mutedProp,
   endedByMe,
+  viewerAadhaarVerified = false,
 }: ChatClientProps) {
   const { t, locale } = useI18n();
   const isBn = locale === "bn";
@@ -532,7 +534,14 @@ export function ChatClient({
                             {mine ? t.chat.shareContact : t.chat.contactCardTitle}
                           </span>
                           <span className="mt-0.5 block text-base font-bold tabular-nums tracking-wide">
-                            {message.body}
+                            {!viewerAadhaarVerified || message.body === "LOCKED_AADHAAR_REQUIRED" ? (
+                              <Link href="/profile/verification" className="inline-flex items-center gap-1.5 text-sm underline decoration-mustard decoration-2 underline-offset-4">
+                                <Lock className="size-3.5" aria-hidden />
+                                {isBn ? "নম্বর দেখতে আধার যাচাই করুন" : "Verify Aadhaar to view number"}
+                              </Link>
+                            ) : (
+                              message.body
+                            )}
                           </span>
                           <span className={cn("mt-0.5 block text-[10px]", mine ? "text-shankha/55" : "text-muted")}>
                             {mine
@@ -595,7 +604,7 @@ export function ChatClient({
                 {endedByMe ? null : <p className="text-xs text-muted">{t.chat.endedNotice}</p>}
               </div>
             </div>
-            <Link href="/search" className={buttonVariants({ variant: "outline", size: "sm" })}>
+            <Link href="/discover" className={buttonVariants({ variant: "outline", size: "sm" })}>
               {t.chat.findMatches}
             </Link>
           </div>
@@ -608,6 +617,14 @@ export function ChatClient({
                 <Check className="size-3" aria-hidden />
                 {t.chat.contactShareLabel}
               </span>
+            ) : !viewerAadhaarVerified ? (
+              <Link
+                href="/profile/verification"
+                className={buttonVariants({ variant: "outline", size: "xs" })}
+              >
+                <Lock aria-hidden />
+                {isBn ? "নম্বর শেয়ার করতে আধার যাচাই" : "Verify Aadhaar to share number"}
+              </Link>
             ) : (
               <Button type="button" variant="outline" size="xs" onClick={() => setShareConfirmOpen(true)} disabled={sharing}>
                 {sharing ? <Loader2 className="animate-spin" aria-hidden /> : <Phone aria-hidden />}

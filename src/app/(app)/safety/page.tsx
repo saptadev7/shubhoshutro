@@ -82,17 +82,17 @@ export default async function SafetyPage() {
             <p className="mt-1 max-w-xl text-xs leading-relaxed text-shankha/70">{t.safety.tipUrgentBody}</p>
           </div>
         </div>
-        <div className="flex shrink-0 flex-wrap gap-2">
+        <div className="flex shrink-0 flex-wrap gap-2.5">
           <a
             href="tel:112"
-            className="inline-flex h-10 items-center gap-2 rounded-full bg-mustard px-5 text-sm font-bold text-ink transition-colors hover:bg-[#ffd233]"
+            className="inline-flex min-h-11 items-center gap-2 rounded-[10px] bg-mustard px-5 text-sm font-bold text-ink transition-colors active:scale-[0.98] hover:bg-[#ffd233]"
           >
             <PhoneCall className="size-4" aria-hidden />
             112
           </a>
           <a
             href="tel:1930"
-            className="inline-flex h-10 items-center gap-2 rounded-full border border-shankha/30 px-5 text-sm font-bold text-shankha transition-colors hover:border-shankha hover:bg-shankha hover:text-ink"
+            className="inline-flex min-h-11 items-center gap-2 rounded-[10px] border border-shankha/30 px-5 text-sm font-bold text-shankha transition-colors active:scale-[0.98] hover:border-shankha hover:bg-shankha hover:text-ink"
           >
             <PhoneCall className="size-4" aria-hidden />
             1930

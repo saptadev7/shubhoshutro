@@ -8,7 +8,7 @@ export function Card({
 }: React.HTMLAttributes<HTMLElement> & { as?: React.ElementType }) {
   return (
     <Comp
-      className={cn("rounded-3xl border border-line bg-shankha shadow-[var(--shadow-card)]", className)}
+      className={cn("rounded-2xl border border-line bg-shankha shadow-[var(--shadow-card)]", className)}
       {...props}
     />
   );
@@ -66,15 +66,15 @@ export function Alert({
   ...props
 }: React.HTMLAttributes<HTMLDivElement> & { tone?: "info" | "success" | "warning" | "danger" }) {
   const tones = {
-    info: "border-line-strong bg-paper text-ink",
-    success: "border-moss/30 bg-moss-soft text-moss",
-    warning: "border-mustard bg-mustard-soft/60 text-ink",
-    danger: "border-sindoor/30 bg-sindoor-soft text-sindoor",
+    info: "border-line-strong bg-paper/70 text-ink",
+    success: "border-moss/35 bg-moss-soft text-moss",
+    warning: "border-mustard bg-mustard-soft/60 text-ink shadow-[inset_4px_0_0_#ffc400]",
+    danger: "border-sindoor bg-sindoor-soft/60 text-sindoor",
   };
   return (
     <div
       role={tone === "danger" ? "alert" : "status"}
-      className={cn("rounded-2xl border px-4 py-3 text-sm leading-relaxed", tones[tone], className)}
+      className={cn("rounded-[10px] border px-4 py-3 text-sm leading-relaxed", tones[tone], className)}
       {...props}
     >
       {children}
@@ -84,4 +84,50 @@ export function Alert({
 
 export function Divider({ className }: { className?: string }) {
   return <hr className={cn("border-0 border-t border-line", className)} />;
+}
+
+export function AppSection({
+  title,
+  action,
+  className,
+  children,
+}: {
+  title?: string;
+  action?: React.ReactNode;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className={cn("border-t-2 border-ink pt-2", className)}>
+      {title ? (
+        <div className="mb-1 flex items-center justify-between gap-3 pt-1.5">
+          <h2 className="text-[17px] font-bold tracking-tight text-ink">{title}</h2>
+          {action}
+        </div>
+      ) : null}
+      <div className="divide-y divide-line">{children}</div>
+    </section>
+  );
+}
+
+export function AppRow({
+  label,
+  value,
+  action,
+  className,
+}: {
+  label: string;
+  value: React.ReactNode;
+  action?: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <div className={cn("flex items-center justify-between gap-3 py-3 text-[15px]", className)}>
+      <div className="min-w-0 flex-1">
+        <span className="block text-xs font-medium text-muted">{label}</span>
+        <div className="mt-0.5 font-medium text-ink">{value}</div>
+      </div>
+      {action ? <div className="shrink-0">{action}</div> : null}
+    </div>
+  );
 }

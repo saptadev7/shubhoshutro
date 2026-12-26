@@ -279,28 +279,35 @@ async function main() {
     // Member pages
     console.log("\nMember (Ananya)");
     await get("/home", { account: accounts.ananya });
-    await get("/search", { account: accounts.ananya });
-    await get("/search?q=Kolkata&sort=newest", { account: accounts.ananya });
-    await get("/search?page=2", { account: accounts.ananya, expect: 200 });
+    await get("/discover", { account: accounts.ananya });
+    await get("/discover?q=Kolkata&sort=newest", { account: accounts.ananya });
+    await get("/discover?page=2", { account: accounts.ananya, expect: 200 });
     await get("/interests", { account: accounts.ananya });
     await get("/interests?tab=sent", { account: accounts.ananya });
     await get("/interests?tab=accepted", { account: accounts.ananya });
     await get("/shortlist", { account: accounts.ananya });
     await get("/notifications", { account: accounts.ananya });
-    await get("/me", { account: accounts.ananya });
-    await get("/me/edit", { account: accounts.ananya });
-    await get("/me/preferences", { account: accounts.ananya });
-    await get("/me/privacy", { account: accounts.ananya });
-    await get("/me/settings", { account: accounts.ananya });
+    await get("/profile", { account: accounts.ananya });
+    await get("/profile/edit", { account: accounts.ananya });
+    await get("/profile/preferences", { account: accounts.ananya });
+    await get("/profile/horoscope", { account: accounts.ananya });
+    await get("/profile/photos", { account: accounts.ananya });
+    await get("/profile/verification", { account: accounts.ananya });
+    await get("/profile/biodata", { account: accounts.ananya });
+    await get("/profile/recently-viewed", { account: accounts.ananya });
+    await get("/settings/privacy", { account: accounts.ananya });
+    await get("/settings/blocked", { account: accounts.ananya });
+    await get("/settings", { account: accounts.ananya });
+    await get("/biodata/does-not-exist", { expect: 404 });
     await get("/family", { account: accounts.ananya });
     await get("/safety", { account: accounts.ananya });
-    await get("/chats", { account: accounts.ananya });
+    await get("/messages", { account: accounts.ananya });
     if (otherApproved) {
       await get(`/profiles/${otherApproved.id}`, { account: accounts.ananya });
     }
     await get("/profiles/does-not-exist", { account: accounts.ananya, expect: 404 });
     if (ananyaConversation) {
-      await get(`/chats/${ananyaConversation.id}`, { account: accounts.ananya });
+      await get(`/messages/${ananyaConversation.id}`, { account: accounts.ananya });
       const msg = await get(`/api/conversations/${ananyaConversation.id}/messages`, { account: accounts.ananya });
       if (msg.res && msg.res.status === 200) {
         try {
@@ -326,7 +333,7 @@ async function main() {
     } else {
       console.log("  (no seeded conversation for Ananya — chat detail/API skipped)");
     }
-    await get("/chats/does-not-exist", { account: accounts.ananya, expect: 404 });
+    await get("/messages/does-not-exist", { account: accounts.ananya, expect: 404 });
     if (approvedPhoto[0]) {
       await get(`/api/media/${approvedPhoto[0].id}`, { account: accounts.ananya, contentType: "image/" });
       await get(`/api/media/${approvedPhoto[0].id}`, { expect: 401 });
@@ -339,10 +346,10 @@ async function main() {
 
     // Manager pages (Saptarshi temporarily manages Ananya)
     console.log("\nFamily manager (Saptarshi → Ananya)");
-    await get(`/manage/${ananyaProfile.id}/edit`, { account: accounts.saptarshi });
-    await get(`/manage/${ananyaProfile.id}/shortlist`, { account: accounts.saptarshi });
-    await get(`/manage/${ananyaProfile.id}/edit`, { account: accounts.admin, expect: 404 });
-    await get(`/manage/${ananyaProfile.id}/shortlist`, { account: accounts.admin, expect: 404 });
+    await get(`/family/members/${ananyaProfile.id}/edit`, { account: accounts.saptarshi });
+    await get(`/family/members/${ananyaProfile.id}/shortlist`, { account: accounts.saptarshi });
+    await get(`/family/members/${ananyaProfile.id}/edit`, { account: accounts.admin, expect: 404 });
+    await get(`/family/members/${ananyaProfile.id}/shortlist`, { account: accounts.admin, expect: 404 });
 
     // Admin pages
     console.log("\nAdmin");
@@ -368,9 +375,9 @@ async function main() {
 
     // Unauthenticated member routes redirect to login.
     console.log("\nGuards");
-    await get("/me", { expect: 307 });
-    await get("/chats", { expect: 307 });
-    await get("/search", { expect: 307 });
+    await get("/profile", { expect: 307 });
+    await get("/messages", { expect: 307 });
+    await get("/discover", { expect: 307 });
     await get("/admin/locations", { expect: 307 });
     await get("/api/media/anything", { expect: 401 });
   } finally {

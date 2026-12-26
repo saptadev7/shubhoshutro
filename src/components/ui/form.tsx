@@ -2,10 +2,10 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 
 const controlBase =
-  "w-full rounded-xl border border-line-strong bg-shankha px-3.5 py-2.5 text-sm text-ink placeholder:text-muted/70 transition-colors hover:border-ink/50 focus:border-ink focus:outline-none focus:ring-2 focus:ring-mustard disabled:cursor-not-allowed disabled:opacity-60 aria-invalid:border-sindoor";
+  "w-full rounded-[10px] border border-line-strong bg-shankha px-3.5 py-2.5 text-base text-ink placeholder:text-muted/70 transition-colors hover:border-ink/60 focus:border-ink focus:outline-none focus:ring-2 focus:ring-mustard disabled:cursor-not-allowed disabled:opacity-60 aria-invalid:border-sindoor";
 
 export function Input({ className, ...props }: React.InputHTMLAttributes<HTMLInputElement>) {
-  return <input className={cn(controlBase, "h-11", className)} {...props} />;
+  return <input className={cn(controlBase, "h-[52px]", className)} {...props} />;
 }
 
 export function Textarea({ className, ...props }: React.TextareaHTMLAttributes<HTMLTextAreaElement>) {
@@ -17,7 +17,7 @@ export function Select({ className, children, ...props }: React.SelectHTMLAttrib
     <select
       className={cn(
         controlBase,
-        "h-11 appearance-none [-webkit-appearance:none] [-moz-appearance:none] bg-[length:16px] bg-[right_0.85rem_center] bg-no-repeat pr-9",
+        "h-[52px] appearance-none [-webkit-appearance:none] [-moz-appearance:none] bg-[length:16px] bg-[right_0.9rem_center] bg-no-repeat pr-10",
         className,
       )}
       style={{
@@ -94,18 +94,18 @@ export function Checkbox({
   return (
     <label
       className={cn(
-        "flex cursor-pointer items-start gap-3 rounded-xl border border-line bg-shankha p-3 text-sm transition-colors hover:border-ink/50 has-[:checked]:border-ink has-[:checked]:bg-mustard-soft/40",
+        "flex min-h-[52px] cursor-pointer items-start gap-3.5 rounded-[10px] border border-line-strong bg-shankha px-4 py-3.5 text-[15px] transition-all active:scale-[0.99] hover:border-ink/60 has-[:checked]:border-ink has-[:checked]:bg-mustard-soft/55 has-[:checked]:shadow-[inset_6px_0_0_#ffc400]",
         className,
       )}
     >
       <input
         type="checkbox"
-        className="mt-0.5 size-4 shrink-0 accent-[#080808]"
+        className="mt-0.5 size-5 shrink-0 accent-[#080808]"
         {...props}
       />
       <span className="min-w-0">
-        <span className="block font-medium leading-snug text-ink">{label}</span>
-        {description ? <span className="mt-0.5 block text-xs leading-relaxed text-muted">{description}</span> : null}
+        <span className="block font-semibold leading-snug text-ink">{label}</span>
+        {description ? <span className="mt-0.5 block text-[13px] leading-relaxed text-muted">{description}</span> : null}
       </span>
     </label>
   );
@@ -120,14 +120,14 @@ export function RadioCard({
   return (
     <label
       className={cn(
-        "flex cursor-pointer items-start gap-3 rounded-2xl border border-line bg-shankha p-4 transition-colors hover:border-ink/50 has-[:checked]:border-ink has-[:checked]:bg-mustard-soft/45 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-mustard",
+        "flex min-h-[56px] cursor-pointer items-center gap-3.5 rounded-[10px] border border-line-strong bg-shankha px-4 py-4 transition-all active:scale-[0.99] hover:border-ink/60 has-[:checked]:border-ink has-[:checked]:bg-mustard-soft/55 has-[:checked]:shadow-[inset_6px_0_0_#ffc400] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-mustard",
         className,
       )}
     >
-      <input type="radio" className="mt-1 size-4 shrink-0 accent-[#080808]" {...props} />
+      <input type="radio" className="size-5 shrink-0 accent-[#080808]" {...props} />
       <span className="min-w-0">
-        <span className="block text-sm font-semibold leading-snug text-ink">{label}</span>
-        {description ? <span className="mt-1 block text-xs leading-relaxed text-muted">{description}</span> : null}
+        <span className="block text-base font-semibold leading-snug text-ink">{label}</span>
+        {description ? <span className="mt-1 block text-[13px] leading-relaxed text-muted">{description}</span> : null}
       </span>
     </label>
   );

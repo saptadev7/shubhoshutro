@@ -269,7 +269,7 @@ export default async function FamilyPage() {
                     <div className="flex flex-wrap gap-2">
                       {item.permissions.includes("edit_profile") ? (
                         <Link
-                          href={`/manage/${item.profile.id}/edit`}
+                          href={`/family/members/${item.profile.id}/edit`}
                           className={buttonVariants({ size: "sm" })}
                         >
                           <Pencil aria-hidden />
@@ -278,7 +278,7 @@ export default async function FamilyPage() {
                       ) : null}
                       {item.permissions.includes("shortlist") ? (
                         <Link
-                          href={`/manage/${item.profile.id}/shortlist`}
+                          href={`/family/members/${item.profile.id}/shortlist`}
                           className={buttonVariants({
                             variant: item.permissions.includes("edit_profile") ? "outline" : "primary",
                             size: "sm",

@@ -84,11 +84,11 @@ export default async function AdminVerificationsPage({
     <div>
       <PageHeader
         kicker={t.admin.kicker}
-        title={isBn ? "যাচাই পর্যালোচনা" : "Verification review"}
+        title={isBn ? "আধার ও পরিচয় যাচাই" : "Aadhaar & identity verification"}
         subtitle={
           isBn
-            ? "পরিচয়, ছবি, শিক্ষা ও পেশার যাচাই অনুরোধগুলো পর্যালোচনা করুন।"
-            : "Review identity, photo, education, and profession verification records."
+            ? "সদস্যদের UIDAI আধার যাচাইয়ের অবস্থা পর্যালোচনা করুন।"
+            : "Review member UIDAI Aadhaar identity verification records."
         }
       />
 

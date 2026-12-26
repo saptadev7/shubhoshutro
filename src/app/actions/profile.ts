@@ -44,11 +44,11 @@ const CONSENT_VERSION = "2026-12-v1";
 function revalidateProfileSurfaces(profileId?: string) {
   for (const path of [
     "/home",
-    "/search",
-    "/me",
-    "/me/edit",
-    "/me/preferences",
-    "/me/privacy",
+    "/discover",
+    "/profile",
+    "/profile/edit",
+    "/profile/preferences",
+    "/settings/privacy",
     "/admin/profiles",
     "/admin/photos",
     "/interests",
@@ -414,17 +414,17 @@ export async function savePreferencesAction(
       },
     });
 
-  revalidatePath("/me/preferences");
+  revalidatePath("/profile/preferences");
   revalidatePath("/home");
-  revalidatePath("/search");
+  revalidatePath("/discover");
   return actionSuccess("preferences_saved");
 }
 
 function revalidatePrivacy(profileId: string) {
-  revalidatePath("/me/privacy");
-  revalidatePath("/me");
+  revalidatePath("/settings/privacy");
+  revalidatePath("/profile");
   revalidatePath("/home");
-  revalidatePath("/search");
+  revalidatePath("/discover");
   revalidatePath(`/profiles/${profileId}`);
 }
 
@@ -540,7 +540,7 @@ export async function confirmSettlementAction(
     .set({ lastSettlementConfirmedAt: new Date(), updatedAt: new Date() })
     .where(eq(profiles.id, viewer.profile.id));
   revalidatePath("/home");
-  revalidatePath("/me");
+  revalidatePath("/profile");
   return actionSuccess("settlement_confirmed");
 }
 
@@ -580,7 +580,7 @@ export async function removePhotoAction(
     }
   }
 
-  revalidatePath("/me");
+  revalidatePath("/profile");
   revalidatePath(`/profiles/${viewer.profile.id}`);
   revalidatePath("/home");
   return actionSuccess("photo_removed");
@@ -617,7 +617,7 @@ export async function makePrimaryPhotoAction(
     await tx.update(profilePhotos).set({ isPrimary: true }).where(eq(profilePhotos.id, photoId));
   });
 
-  revalidatePath("/me");
+  revalidatePath("/profile");
   revalidatePath(`/profiles/${viewer.profile.id}`);
   revalidatePath("/home");
   return actionSuccess("primary_set");
@@ -653,7 +653,7 @@ export async function submitVerificationAction(
     notes: notes || null,
   });
 
-  revalidatePath("/me");
+  revalidatePath("/profile");
   revalidatePath("/admin/verifications");
   revalidatePath("/admin");
   return actionSuccess("verification_submitted");

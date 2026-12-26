@@ -1357,7 +1357,7 @@ async function main() {
       titleEn: "New message",
       bodyBn: "সপ্তর্ষি বন্দ্যোপাধ্যায় আপনাকে একটি বার্তা পাঠিয়েছেন।",
       bodyEn: "Saptarshi Banerjee sent you a message.",
-      link: `/chats/${conversation.id}`,
+      link: `/messages/${conversation.id}`,
       createdAt: hoursAgo(2),
     },
     {
@@ -1367,7 +1367,7 @@ async function main() {
       titleEn: "It's a mutual connection!",
       bodyBn: "সপ্তর্ষি বন্দ্যোপাধ্যায়ের সঙ্গে আপনার আগ্রহ গৃহীত হয়েছে। এখন আপনি চ্যাট করতে পারেন।",
       bodyEn: "Saptarshi Banerjee accepted your interest. You can chat now.",
-      link: `/chats/${conversation.id}`,
+      link: `/messages/${conversation.id}`,
       readAt: hoursAgo(100),
       createdAt: daysAgo(5),
     },
@@ -1398,7 +1398,7 @@ async function main() {
       titleEn: "New message",
       bodyBn: "অনন্যা সেন আপনাকে একটি বার্তা পাঠিয়েছেন।",
       bodyEn: "Ananya Sen sent you a message.",
-      link: `/chats/${conversation.id}`,
+      link: `/messages/${conversation.id}`,
       createdAt: hoursAgo(27),
     },
   ]);

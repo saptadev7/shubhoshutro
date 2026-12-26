@@ -154,11 +154,11 @@ export async function reviewProfileAction(
       titleEn: "Profile approved",
       bodyBn: "আপনার প্রোফাইল এখন সদস্যদের জন্য দৃশ্যমান। শুভকামনা!",
       bodyEn: "Your profile is now visible to members. Best wishes!",
-      link: "/me",
+      link: "/profile",
     });
     revalidateAdmin();
     revalidatePath("/home");
-    revalidatePath("/me");
+    revalidatePath("/profile");
     revalidatePath(`/profiles/${profileId}`);
     return actionSuccess("profile_approved");
   }
@@ -183,11 +183,11 @@ export async function reviewProfileAction(
       titleEn: "Changes requested on your profile",
       bodyBn: `আমাদের টিমের নোট: ${reason}`,
       bodyEn: `Note from our team: ${reason}`,
-      link: "/me/edit",
+      link: "/profile/edit",
     });
     revalidateAdmin();
     revalidatePath("/home");
-    revalidatePath("/me");
+    revalidatePath("/profile");
     revalidatePath(`/profiles/${profileId}`);
     return actionSuccess("profile_rejected");
   }
@@ -216,7 +216,7 @@ export async function reviewProfileAction(
       titleEn: "Profile restored",
       bodyBn: "আপনার প্রোফাইল আবার সদস্যদের জন্য দৃশ্যমান।",
       bodyEn: "Your profile is visible to members again.",
-      link: "/me",
+      link: "/profile",
     });
     revalidateAdmin();
     revalidatePath("/home");
@@ -288,10 +288,10 @@ export async function reviewPhotoAction(
       titleEn: "Photo approved",
       bodyBn: "আপনার আপলোড করা ছবিটি অনুমোদিত হয়েছে এবং এখন দৃশ্যমান।",
       bodyEn: "Your uploaded photo has been approved and is now visible.",
-      link: "/me",
+      link: "/profile",
     });
     revalidateAdmin();
-    revalidatePath("/me");
+    revalidatePath("/profile");
     revalidatePath(`/profiles/${row.profile.id}`);
   } else {
     const note = String(formData.get("note") ?? "").trim().slice(0, 500);
@@ -315,14 +315,14 @@ export async function reviewPhotoAction(
       titleEn: "Photo not approved",
       bodyBn: "আপনার একটি ছবি পর্যালোচনায় পাস করেনি। স্পষ্ট, সাম্প্রতিক ও ব্যক্তিগত একটি ছবি দিয়ে আবার চেষ্টা করুন।",
       bodyEn: "One of your photos did not pass review. Try again with a clear, recent photo of yourself.",
-      link: "/me",
+      link: "/profile",
     });
     revalidateAdmin();
-    revalidatePath("/me");
+    revalidatePath("/profile");
   }
 
   revalidatePath("/home");
-  revalidatePath("/search");
+  revalidatePath("/discover");
   return actionSuccess(decision === "approve" ? "photo_approved" : "photo_rejected");
 }
 
@@ -388,7 +388,7 @@ export async function updateReportAction(
 
   revalidateAdmin();
   revalidatePath("/home");
-  revalidatePath("/search");
+  revalidatePath("/discover");
   return actionSuccess("report_updated");
 }
 
@@ -443,8 +443,8 @@ export async function addLocationAction(
   await logAction(staff.id, "location_add", "location", inserted[0].id, `${name} (${zone})`);
   revalidateAdmin();
   revalidatePath("/onboarding");
-  revalidatePath("/me/edit");
-  revalidatePath("/me/preferences");
+  revalidatePath("/profile/edit");
+  revalidatePath("/profile/preferences");
   return actionSuccess("location_added");
 }
 
@@ -475,8 +475,8 @@ export async function toggleLocationAction(
   );
   revalidateAdmin();
   revalidatePath("/onboarding");
-  revalidatePath("/me/edit");
-  revalidatePath("/me/preferences");
+  revalidatePath("/profile/edit");
+  revalidatePath("/profile/preferences");
   return actionSuccess("location_updated");
 }
 
@@ -550,9 +550,9 @@ export async function editLocationAction(
   await logAction(staff.id, "location_edit", "location", locationId, `${existing.name} -> ${name} (${zone})`);
   revalidateAdmin();
   revalidatePath("/onboarding");
-  revalidatePath("/me/edit");
-  revalidatePath("/me/preferences");
-  revalidatePath("/search");
+  revalidatePath("/profile/edit");
+  revalidatePath("/profile/preferences");
+  revalidatePath("/discover");
   return actionSuccess("location_updated");
 }
 
@@ -607,9 +607,9 @@ export async function bulkImportLocationsAction(
   await logAction(staff.id, "location_bulk_import", "location", "bulk", `Imported ${addedCount} localities`);
   revalidateAdmin();
   revalidatePath("/onboarding");
-  revalidatePath("/me/edit");
-  revalidatePath("/me/preferences");
-  revalidatePath("/search");
+  revalidatePath("/profile/edit");
+  revalidatePath("/profile/preferences");
+  revalidatePath("/discover");
   return actionSuccess("locations_imported");
 }
 
@@ -829,7 +829,7 @@ export async function reviewVerificationAction(
       decision === "approve"
         ? `Your ${row.verification.type} verification has been approved.`
         : notes || `Your ${row.verification.type} verification was not approved.`,
-    link: "/me",
+    link: "/profile",
   });
 
   revalidateAdmin();

@@ -55,15 +55,15 @@ export function PageHeader({
   className?: string;
 }) {
   return (
-    <div className={cn("mb-6 flex flex-col gap-4 sm:mb-8 sm:flex-row sm:items-end sm:justify-between", className)}>
+    <div className={cn("mb-5 flex flex-col gap-3.5 sm:mb-7 sm:flex-row sm:items-end sm:justify-between", className)}>
       <div className="min-w-0">
         {kicker ? (
-          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-sindoor">{kicker}</p>
+          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-sindoor">{kicker}</p>
         ) : null}
-        <h1 className="mt-1.5 font-editorial text-[1.75rem] font-bold leading-tight tracking-tight text-ink sm:text-4xl">
+        <h1 className="mt-1 font-editorial text-[26px] font-bold leading-snug tracking-tight text-ink sm:text-3xl lg:text-4xl">
           {title}
         </h1>
-        {subtitle ? <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted">{subtitle}</p> : null}
+        {subtitle ? <p className="mt-1.5 max-w-2xl text-[15px] leading-relaxed text-muted">{subtitle}</p> : null}
       </div>
       {actions ? <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div> : null}
     </div>
@@ -86,18 +86,18 @@ export function EmptyState({
   return (
     <div
       className={cn(
-        "flex flex-col items-center justify-center rounded-3xl border border-dashed border-line-strong bg-shankha px-6 py-12 text-center",
+        "flex flex-col items-center justify-center rounded-2xl border border-dashed border-line-strong bg-shankha px-6 py-12 text-center",
         className,
       )}
     >
       {icon ? (
-        <span className="mb-4 flex size-12 items-center justify-center rounded-2xl border border-line bg-paper text-ink">
+        <span className="mb-4 flex size-14 items-center justify-center rounded-2xl border border-line bg-paper text-ink">
           {icon}
         </span>
       ) : null}
-      <h2 className="text-base font-bold text-ink">{title}</h2>
-      {body ? <p className="mt-1.5 max-w-sm text-sm leading-relaxed text-muted">{body}</p> : null}
-      {action ? <div className="mt-5">{action}</div> : null}
+      <h2 className="text-[17px] font-bold text-ink">{title}</h2>
+      {body ? <p className="mt-1.5 max-w-sm text-[15px] leading-relaxed text-muted">{body}</p> : null}
+      {action ? <div className="mt-5 w-full max-w-xs sm:w-auto">{action}</div> : null}
     </div>
   );
 }
@@ -153,14 +153,14 @@ export function NoticeCard({
   action?: ReactNode;
 }) {
   const tones = {
-    neutral: "border-line bg-shankha",
-    warning: "border-mustard bg-mustard-soft/50",
-    danger: "border-sindoor/30 bg-sindoor-soft/60",
-    success: "border-moss/30 bg-moss-soft/70",
+    neutral: "border-line-strong bg-shankha",
+    warning: "border-mustard bg-mustard-soft/55 shadow-[inset_4px_0_0_#ffc400]",
+    danger: "border-sindoor bg-sindoor-soft/60",
+    success: "border-moss/35 bg-moss-soft/75",
     dark: "border-ink bg-ink text-shankha",
   };
   return (
-    <div className={cn("flex flex-col gap-3 rounded-3xl border p-5 sm:flex-row sm:items-center sm:justify-between", tones[tone])}>
+    <div className={cn("flex flex-col gap-3 rounded-[10px] border px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between", tones[tone])}>
       <div className="flex items-start gap-3">
         {icon ? <span className="mt-0.5 shrink-0">{icon}</span> : null}
         <div>

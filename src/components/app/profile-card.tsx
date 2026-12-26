@@ -86,7 +86,7 @@ export function ProfileCard({
   return (
     <article
       className={cn(
-        "group flex min-w-0 flex-col overflow-hidden rounded-3xl border border-line bg-shankha shadow-[var(--shadow-card)] transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-ink/45 hover:shadow-[var(--shadow-lift)]",
+        "group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-shankha shadow-[var(--shadow-card)] transition-[border-color,box-shadow,transform] duration-150 active:scale-[0.99] hover:-translate-y-0.5 hover:border-ink/50 hover:shadow-[var(--shadow-lift)]",
         className,
       )}
     >

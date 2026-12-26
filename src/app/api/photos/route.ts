@@ -102,7 +102,7 @@ export async function POST(request: Request) {
     })
     .returning({ id: profilePhotos.id, status: profilePhotos.status });
 
-  revalidatePath("/me");
+  revalidatePath("/profile");
   revalidatePath("/admin/photos");
   revalidatePath("/admin");
   return NextResponse.json({ photo }, { status: 201 });

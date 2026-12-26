@@ -65,7 +65,7 @@ export default async function ShortlistPage() {
           title={t.shortlist.emptyTitle}
           body={t.shortlist.emptyBody}
           action={
-            <Link href="/search" className={buttonVariants({ size: "sm" })}>
+            <Link href="/discover" className={buttonVariants({ size: "sm" })}>
               {t.nav.search}
             </Link>
           }

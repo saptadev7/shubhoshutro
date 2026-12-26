@@ -1,4 +1,4 @@
-import type { NextConfig } from "next";
+﻿import type { NextConfig } from "next";
 
 const isProd = process.env.NODE_ENV === "production";
 
@@ -37,6 +37,22 @@ const nextConfig: NextConfig = {
         source: "/(.*)",
         headers: securityHeaders,
       },
+    ];
+  },
+  async redirects() {
+    return [
+      { source: "/search", destination: "/discover", permanent: true },
+      { source: "/chats", destination: "/messages", permanent: true },
+      { source: "/chats/:id", destination: "/messages/:id", permanent: true },
+      { source: "/me", destination: "/profile", permanent: true },
+      { source: "/me/edit", destination: "/profile/edit", permanent: true },
+      { source: "/me/preferences", destination: "/profile/preferences", permanent: true },
+      { source: "/me/biodata", destination: "/profile/biodata", permanent: true },
+      { source: "/me/recent", destination: "/profile/recently-viewed", permanent: true },
+      { source: "/me/privacy", destination: "/settings/privacy", permanent: true },
+      { source: "/me/settings", destination: "/settings", permanent: true },
+      { source: "/manage/:id/edit", destination: "/family/members/:id/edit", permanent: true },
+      { source: "/manage/:id/shortlist", destination: "/family/members/:id/shortlist", permanent: true },
     ];
   },
   turbopack: {

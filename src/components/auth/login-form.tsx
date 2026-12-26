@@ -171,12 +171,12 @@ export function LoginForm({
 
   return (
     <div className="w-full">
-      <div className="mb-7">
-        <p className="text-xs font-bold uppercase tracking-[0.18em] text-sindoor">{t.auth.kicker}</p>
-        <h1 className="mt-2.5 font-editorial text-3xl font-bold leading-tight text-ink sm:text-4xl">
+      <div className="mb-6">
+        <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-sindoor">{t.auth.kicker}</p>
+        <h1 className="mt-2 font-editorial text-[26px] font-bold leading-snug tracking-tight text-ink sm:text-3xl">
           {step === "phone" ? t.auth.title : t.auth.otpTitle}
         </h1>
-        <p className="mt-3 text-sm leading-relaxed text-muted">
+        <p className="mt-2 text-[15px] leading-relaxed text-muted">
           {step === "phone"
             ? t.auth.subtitle
             : interpolate(t.auth.otpSubtitle, {
@@ -193,7 +193,7 @@ export function LoginForm({
           }}
           className="space-y-5"
         >
-          <div className="grid grid-cols-2 gap-2 rounded-full border border-line bg-paper p-1 text-xs font-semibold">
+          <div className="grid grid-cols-2 gap-1.5 rounded-[10px] border border-line-strong bg-paper p-1 text-sm font-semibold">
             <button
               type="button"
               onClick={() => {
@@ -201,11 +201,11 @@ export function LoginForm({
                 setError(null);
               }}
               className={cn(
-                "inline-flex items-center justify-center gap-1.5 rounded-full py-2 transition-colors",
-                method === "phone" ? "bg-ink text-shankha" : "text-muted hover:text-ink",
+                "inline-flex min-h-11 items-center justify-center gap-2 rounded-[8px] transition-colors active:scale-[0.98]",
+                method === "phone" ? "bg-mustard text-ink shadow-[inset_0_0_0_1px_#080808]" : "text-muted hover:text-ink",
               )}
             >
-              <Smartphone className="size-3.5" aria-hidden />
+              <Smartphone className="size-4" aria-hidden />
               {isBn ? "মোবাইল OTP" : "Mobile OTP"}
             </button>
             <button
@@ -215,11 +215,11 @@ export function LoginForm({
                 setError(null);
               }}
               className={cn(
-                "inline-flex items-center justify-center gap-1.5 rounded-full py-2 transition-colors",
-                method === "email" ? "bg-ink text-shankha" : "text-muted hover:text-ink",
+                "inline-flex min-h-11 items-center justify-center gap-2 rounded-[8px] transition-colors active:scale-[0.98]",
+                method === "email" ? "bg-mustard text-ink shadow-[inset_0_0_0_1px_#080808]" : "text-muted hover:text-ink",
               )}
             >
-              <Mail className="size-3.5" aria-hidden />
+              <Mail className="size-4" aria-hidden />
               {isBn ? "ইমেইল OTP" : "Email OTP"}
             </button>
           </div>
@@ -321,7 +321,7 @@ export function LoginForm({
           </div>
           <a
             href="/api/auth/google"
-            className="inline-flex h-11 w-full items-center justify-center gap-2.5 rounded-full border border-line bg-white px-5 text-sm font-semibold text-ink transition hover:border-line-strong hover:bg-paper"
+            className="inline-flex min-h-[52px] w-full items-center justify-center gap-2.5 rounded-[10px] border border-line-strong bg-shankha px-5 text-[15px] font-semibold text-ink transition hover:border-ink hover:bg-paper active:scale-[0.985]"
           >
             <svg viewBox="0 0 24 24" className="size-4" aria-hidden="true">
               <path fill="#4285F4" d="M21.8 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.5c-.2 1.3-1 2.4-2.1 3.1v2.6h3.4c2-1.8 3.1-4.5 3.1-7.5Z"/>
@@ -365,21 +365,21 @@ export function LoginForm({
                 placeholder="••••••"
                 value={otp}
                 onChange={(event) => setOtp(event.target.value.replace(/\D/g, "").slice(0, 6))}
-                className="pl-10 text-center text-lg font-bold tracking-[0.5em]"
+                className="h-[56px] pl-10 text-center text-[22px] font-bold tracking-[0.55em]"
                 aria-invalid={Boolean(error)}
               />
             </div>
           </div>
 
           {devCode ? (
-            <div className="flex items-center gap-2 rounded-xl border border-dashed border-line-strong bg-paper px-3.5 py-2.5 text-xs font-medium text-ink">
+            <div className="flex items-center gap-2 rounded-[10px] border border-dashed border-line-strong bg-paper px-3.5 py-3 text-xs font-medium text-ink">
               <ShieldCheck className="size-4 shrink-0" aria-hidden />
               {interpolate(t.auth.devCode, { code: devCode })}
             </div>
           ) : null}
 
           {error ? (
-            <p role="alert" className="rounded-xl border border-sindoor/30 bg-sindoor-soft px-3.5 py-2.5 text-sm text-sindoor">
+            <p role="alert" className="rounded-[10px] border border-sindoor bg-sindoor-soft/60 px-3.5 py-3 text-sm text-sindoor">
               {error}
             </p>
           ) : null}
@@ -398,12 +398,12 @@ export function LoginForm({
             )}
           </Button>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
             <button
               type="button"
               onClick={resend}
               disabled={pending || cooldown > 0}
-              className="font-semibold text-ink underline decoration-mustard decoration-2 underline-offset-4 disabled:opacity-50"
+              className="min-h-11 font-semibold text-ink underline decoration-mustard decoration-2 underline-offset-4 disabled:opacity-50"
             >
               {cooldown > 0 ? `${t.auth.resend} (${cooldown}s)` : t.auth.resend}
             </button>
@@ -416,7 +416,7 @@ export function LoginForm({
                 setDevCode(null);
               }}
               disabled={pending}
-              className="text-muted hover:text-ink"
+              className="min-h-11 font-medium text-muted hover:text-ink"
             >
               {t.auth.changeNumber}
             </button>

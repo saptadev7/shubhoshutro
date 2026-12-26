@@ -10,8 +10,8 @@ import { notify } from "@/lib/data/notify";
 import { actionError, actionSuccess, type ActionState } from "@/lib/action-state";
 
 function revalidateChat(conversationId: string) {
-  revalidatePath("/chats");
-  revalidatePath(`/chats/${conversationId}`);
+  revalidatePath("/messages");
+  revalidatePath(`/messages/${conversationId}`);
   revalidatePath("/notifications");
   revalidatePath("/interests");
 }
@@ -46,7 +46,7 @@ export async function unmatchAction(
     titleEn: "Connection closed",
     bodyBn: `${viewer.profile.displayName} এই কথোপকথন বন্ধ করেছেন।`,
     bodyEn: `${viewer.profile.displayName} has closed this conversation.`,
-    link: `/chats/${conversationId}`,
+    link: `/messages/${conversationId}`,
   });
 
   revalidateChat(conversationId);

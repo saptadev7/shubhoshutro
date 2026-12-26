@@ -67,6 +67,7 @@ export const users = pgTable(
     id: id(),
     phone: text("phone"),
     phoneVerifiedAt: timestamp("phone_verified_at", { withTimezone: true }),
+    aadhaarVerifiedAt: timestamp("aadhaar_verified_at", { withTimezone: true }),
     email: text("email"),
     emailVerifiedAt: timestamp("email_verified_at", { withTimezone: true }),
     googleId: text("google_id"),
@@ -659,4 +660,22 @@ export const familyActivityLogs = pgTable(
     createdAt: createdAt(),
   },
   (t) => [index("family_activity_profile_idx").on(t.profileId, t.createdAt)],
+);
+
+export const biodataShareTokens = pgTable(
+  "biodata_share_tokens",
+  {
+    id: id(),
+    profileId: text("profile_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    token: text("token").notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("biodata_share_token_unique").on(t.token),
+    index("biodata_share_profile_idx").on(t.profileId, t.createdAt),
+  ],
 );

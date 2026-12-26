@@ -25,7 +25,7 @@ import { reportSchema } from "@/lib/validation";
 const DAILY_INTEREST_LIMIT = 30;
 
 function revalidateSocial(targetProfileId?: string) {
-  for (const path of ["/home", "/search", "/interests", "/notifications", "/shortlist", "/chats"]) {
+  for (const path of ["/home", "/discover", "/interests", "/notifications", "/shortlist", "/messages"]) {
     revalidatePath(path);
   }
   if (targetProfileId) revalidatePath(`/profiles/${targetProfileId}`);
@@ -257,7 +257,7 @@ export async function acceptInterestAction(
     titleEn: "It's a mutual connection!",
     bodyBn: `${viewer.profile.displayName} আপনার আগ্রহ গ্রহণ করেছেন। এখন আপনি চ্যাট করতে পারেন।`,
     bodyEn: `${viewer.profile.displayName} accepted your interest. You can chat now.`,
-    link: "/chats",
+    link: "/messages",
   });
 
   revalidateSocial(sender.id);
@@ -389,7 +389,7 @@ export async function toggleShortlistAction(
   revalidatePath(`/shortlist/${actingProfileId}`);
   revalidatePath(`/profiles/${targetProfileId}`);
   revalidatePath("/home");
-  revalidatePath("/search");
+  revalidatePath("/discover");
   return { ok: true, code: shortlisted ? "shortlisted" : "unshortlisted" };
 }
 
@@ -487,4 +487,52 @@ export async function reportProfileAction(
   revalidateSocial(target[0].id);
   revalidatePath("/admin/reports");
   return actionSuccess("report_submitted");
+}
+
+export async function unblockProfileAction(
+  _prevState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const viewer = await getViewer();
+  if (!viewer) return actionError("unauthorized");
+  const targetProfileId = formData.get("targetProfileId");
+  if (typeof targetProfileId !== "string" || !targetProfileId) {
+    return actionError("invalid");
+  }
+  const db = await getDb();
+  await db
+    .delete(blocks)
+    .where(
+      and(
+        eq(blocks.blockerProfileId, viewer.profile.id),
+        eq(blocks.blockedProfileId, targetProfileId),
+      ),
+    );
+  revalidateSocial(targetProfileId);
+  revalidatePath("/settings/blocked");
+  return actionSuccess("unblocked");
+}
+
+export async function unhideProfileAction(
+  _prevState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const viewer = await getViewer();
+  if (!viewer) return actionError("unauthorized");
+  const targetProfileId = formData.get("targetProfileId");
+  if (typeof targetProfileId !== "string" || !targetProfileId) {
+    return actionError("invalid");
+  }
+  const db = await getDb();
+  await db
+    .delete(hiddenProfiles)
+    .where(
+      and(
+        eq(hiddenProfiles.profileId, viewer.profile.id),
+        eq(hiddenProfiles.hiddenProfileId, targetProfileId),
+      ),
+    );
+  revalidateSocial(targetProfileId);
+  revalidatePath("/settings/blocked");
+  return actionSuccess("unhidden");
 }

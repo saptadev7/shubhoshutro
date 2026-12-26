@@ -337,7 +337,6 @@ export function OnboardingWizard({
   }, [hydrated, storageKey, stepIndex, payload, isHindu, kolkataGateChoice, adiBariSame]);
 
   const step = steps[stepIndex] ?? steps[0];
-  const progressPct = Math.round(((stepIndex + 1) / steps.length) * 100);
 
   const activeLocations = useMemo(
     () => locations.map((location) => ({ ...location, label: isBn ? location.nameBn : location.name })),
@@ -543,40 +542,44 @@ export function OnboardingWizard({
   const prefMaxHeightIn = cmToTotalInches(payload.preferences.maxHeightCm, 73);
 
   return (
-    <div className={cn("min-h-screen bg-paper", embedded && "min-h-0 bg-transparent")}>
-      {/* App-style minimal top bar */}
+    <div className={cn("min-h-dvh bg-shankha sm:bg-paper/60", embedded && "min-h-0 bg-transparent")}>
+      {/* App-style minimal top bar + segmented progress */}
       <header
         className={cn(
-          "sticky top-0 z-30 border-b border-line bg-shankha/95 backdrop-blur",
+          "sticky top-0 z-30 bg-shankha/95 pt-[env(safe-area-inset-top)] backdrop-blur-md sm:border-b sm:border-line",
           embedded && "rounded-t-2xl",
         )}
       >
-        <div className="mx-auto flex h-14 max-w-2xl items-center justify-between px-4">
+        <div className="mx-auto flex h-14 max-w-2xl items-center justify-between px-4 sm:px-6">
           <button
             type="button"
             onClick={handleBack}
-            className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-sm font-medium text-ink transition hover:bg-paper"
+            className="-ml-2 inline-flex size-11 items-center justify-center rounded-full text-ink transition active:scale-95 hover:bg-paper"
             aria-label={t.common.back}
           >
-            <ArrowLeft className="size-4" aria-hidden />
-            <span>{t.common.back}</span>
+            <ArrowLeft className="size-5" aria-hidden />
           </button>
 
-          <span className="text-xs font-semibold text-muted">
-            {stepIndex + 1} / {steps.length}
+          <span className="text-sm font-semibold text-muted">
+            {isBn ? `ধাপ ${stepIndex + 1} / ${steps.length}` : `Step ${stepIndex + 1} / ${steps.length}`}
           </span>
 
           <LanguageSwitcher />
         </div>
-        <div className="h-1 w-full bg-paper">
-          <div
-            className="h-full bg-sindoor transition-all duration-300"
-            style={{ width: `${progressPct}%` }}
-          />
+        <div className="mx-auto flex max-w-2xl gap-1 px-4 pb-2.5 sm:px-6" role="progressbar" aria-valuenow={stepIndex + 1} aria-valuemin={1} aria-valuemax={steps.length}>
+          {steps.map((s, idx) => (
+            <span
+              key={s}
+              className={cn(
+                "h-1 flex-1 rounded-full transition-colors duration-200",
+                idx <= stepIndex ? "bg-mustard" : "bg-line",
+              )}
+            />
+          ))}
         </div>
       </header>
 
-      <main className="mx-auto max-w-2xl px-4 py-6 pb-28 sm:py-8">
+      <main className="mx-auto max-w-2xl px-5 pb-32 pt-5 sm:px-6 sm:py-8 sm:pb-32">
         {rejectionReason ? (
           <div className="mb-5 rounded-2xl border border-sindoor/30 bg-sindoor-soft p-4 text-sm text-sindoor">
             <p className="font-semibold">{t.home.rejectedTitle}</p>
@@ -1512,10 +1515,10 @@ export function OnboardingWizard({
                         )
                       }
                       className={cn(
-                        "rounded-full border px-3 py-1.5 text-xs font-medium transition",
+                        "min-h-11 rounded-[10px] border px-3.5 py-2 text-sm font-medium transition active:scale-[0.97]",
                         selected
-                          ? "border-ink bg-ink text-shankha"
-                          : "border-line bg-shankha text-ink hover:border-ink/40",
+                          ? "border-ink bg-mustard font-semibold text-ink"
+                          : "border-line-strong bg-shankha text-ink hover:border-ink/50",
                       )}
                     >
                       {t.enums.education[lvl]}
@@ -1542,10 +1545,10 @@ export function OnboardingWizard({
                         )
                       }
                       className={cn(
-                        "rounded-full border px-3 py-1.5 text-xs font-medium transition",
+                        "min-h-11 rounded-[10px] border px-3.5 py-2 text-sm font-medium transition active:scale-[0.97]",
                         selected
-                          ? "border-ink bg-ink text-shankha"
-                          : "border-line bg-shankha text-ink hover:border-ink/40",
+                          ? "border-ink bg-mustard font-semibold text-ink"
+                          : "border-line-strong bg-shankha text-ink hover:border-ink/50",
                       )}
                     >
                       {t.enums.diet[diet]}
@@ -1639,12 +1642,13 @@ export function OnboardingWizard({
       </main>
 
       {/* App-style fixed bottom navigation */}
-      <footer className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-shankha/95 px-4 py-3 backdrop-blur">
-        <div className="mx-auto flex max-w-2xl items-center justify-between gap-3">
+      <footer className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-shankha/95 px-4 pb-[calc(0.875rem+env(safe-area-inset-bottom))] pt-3 backdrop-blur-md">
+        <div className="mx-auto flex max-w-2xl items-center gap-3">
           <Button
             type="button"
-            variant="ghost"
-            size="sm"
+            variant="outline"
+            size="lg"
+            className="shrink-0 px-4"
             disabled={saving !== null}
             onClick={() => handleSave("draft")}
           >
@@ -1653,12 +1657,14 @@ export function OnboardingWizard({
             ) : (
               <Save className="size-4" aria-hidden />
             )}
-            <span>{t.onboarding.saveDraft}</span>
+            <span className="hidden sm:inline">{t.onboarding.saveDraft}</span>
           </Button>
 
           {stepIndex < steps.length - 1 ? (
             <Button
               type="button"
+              size="lg"
+              className="flex-1"
               disabled={nextDisabled || saving !== null}
               onClick={() => {
                 if (validateStep(step)) {
@@ -1673,6 +1679,8 @@ export function OnboardingWizard({
           ) : (
             <Button
               type="button"
+              size="lg"
+              className="flex-1"
               disabled={saving !== null}
               onClick={() => handleSave(embedded ? "draft" : "submit")}
             >
@@ -1879,10 +1887,10 @@ function LocalityMultiPicker({
               type="button"
               onClick={() => toggle(loc.id)}
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition",
+                "inline-flex min-h-11 items-center gap-1.5 rounded-[10px] border px-3.5 py-2 text-sm font-medium transition active:scale-[0.97]",
                 isSelected
-                  ? "border-sindoor bg-sindoor text-shankha"
-                  : "border-line bg-shankha text-ink hover:border-ink/40",
+                  ? "border-ink bg-mustard font-semibold text-ink"
+                  : "border-line-strong bg-shankha text-ink hover:border-ink/50",
               )}
             >
               {isSelected ? <Check className="size-3" aria-hidden /> : null}
