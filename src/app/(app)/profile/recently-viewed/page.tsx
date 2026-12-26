@@ -2,11 +2,11 @@ import Link from "next/link";
 import { ArrowLeft, Clock, Users } from "lucide-react";
 import { desc, eq, inArray } from "drizzle-orm";
 import { getDb } from "@/db";
-import { locations, profileViews, profiles } from "@/db/schema";
+import { profileViews, profiles } from "@/db/schema";
 import { ProfileCard } from "@/components/app/profile-card";
 import { EmptyState, PageHeader } from "@/components/app/profile-bits";
 import { buttonVariants } from "@/components/ui/button";
-import { getPhotoMapForProfiles, locationLabel, requireViewer } from "@/lib/data/access";
+import { getAllLocations, getPhotoMapForProfiles, locationLabel, requireViewer } from "@/lib/data/access";
 import { calculateAge } from "@/lib/format";
 import { getI18n } from "@/lib/i18n";
 
@@ -28,7 +28,7 @@ export default async function RecentProfilesPage() {
   const targetIds = viewRows.map((r) => r.targetProfileId);
   const [profileRows, allLocations] = await Promise.all([
     targetIds.length > 0 ? db.select().from(profiles).where(inArray(profiles.id, targetIds)) : Promise.resolve([]),
-    db.select().from(locations),
+    getAllLocations(),
   ]);
 
   const visible = profileRows.filter((p) => p.status === "approved" && p.visibility !== "hidden");

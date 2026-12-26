@@ -97,11 +97,10 @@ export function LoginForm({
         }
         setSentTarget(result.email);
         setDevCode(result.devCode ?? null);
-        setOtp(result.devCode ?? "");
+        setOtp("");
         setCooldown(30);
         setStep("otp");
         toast.success(t.auth.otpSent);
-        if (result.devCode) toast.message(interpolate(t.auth.devCode, { code: result.devCode }));
         return;
       }
 
@@ -112,11 +111,10 @@ export function LoginForm({
       }
       setSentTarget(result.phone);
       setDevCode(result.devCode ?? null);
-      setOtp(result.devCode ?? "");
+      setOtp("");
       setCooldown(30);
       setStep("otp");
       toast.success(t.auth.otpSent);
-      if (result.devCode) toast.message(interpolate(t.auth.devCode, { code: result.devCode }));
     });
   };
 
@@ -132,7 +130,6 @@ export function LoginForm({
         return;
       }
       router.replace(result.redirectTo);
-      router.refresh();
     });
   };
 
@@ -150,12 +147,8 @@ export function LoginForm({
       }
       setCooldown(30);
       setDevCode(result.devCode ?? null);
-      if (result.devCode) {
-        setOtp(result.devCode);
-        toast.message(interpolate(t.auth.devCode, { code: result.devCode }));
-      } else {
-        toast.success(t.auth.otpSent);
-      }
+      setOtp("");
+      toast.success(t.auth.otpSent);
     });
   };
 

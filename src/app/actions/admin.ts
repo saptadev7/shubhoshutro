@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { and, count, eq, ne, or, sql } from "drizzle-orm";
 import { getDb } from "@/db";
 import {
@@ -441,6 +441,7 @@ export async function addLocationAction(
     .returning({ id: locations.id });
 
   await logAction(staff.id, "location_add", "location", inserted[0].id, `${name} (${zone})`);
+  revalidateTag("locations", "max");
   revalidateAdmin();
   revalidatePath("/onboarding");
   revalidatePath("/profile/edit");
@@ -473,6 +474,7 @@ export async function toggleLocationAction(
     locationId,
     location.name,
   );
+  revalidateTag("locations", "max");
   revalidateAdmin();
   revalidatePath("/onboarding");
   revalidatePath("/profile/edit");
@@ -548,6 +550,7 @@ export async function editLocationAction(
     .where(eq(locations.id, locationId));
 
   await logAction(staff.id, "location_edit", "location", locationId, `${existing.name} -> ${name} (${zone})`);
+  revalidateTag("locations", "max");
   revalidateAdmin();
   revalidatePath("/onboarding");
   revalidatePath("/profile/edit");
@@ -605,6 +608,7 @@ export async function bulkImportLocationsAction(
 
   if (addedCount === 0) return actionError("nothing_added");
   await logAction(staff.id, "location_bulk_import", "location", "bulk", `Imported ${addedCount} localities`);
+  revalidateTag("locations", "max");
   revalidateAdmin();
   revalidatePath("/onboarding");
   revalidatePath("/profile/edit");

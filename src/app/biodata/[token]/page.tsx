@@ -2,12 +2,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { and, eq, gt, isNull } from "drizzle-orm";
 import { getDb } from "@/db";
-import { biodataShareTokens, locations, profilePreferences, profiles } from "@/db/schema";
+import { biodataShareTokens, profilePreferences, profiles } from "@/db/schema";
 import { Logo } from "@/components/brand/logo";
 import { Avatar } from "@/components/app/profile-bits";
 import { Badge, Card } from "@/components/ui/card";
 import { buttonVariants } from "@/components/ui/button";
-import { locationLabel } from "@/lib/data/access";
+import { getAllLocations, locationLabel } from "@/lib/data/access";
 import { calculateAge, formatHeight } from "@/lib/format";
 import { getI18n } from "@/lib/i18n";
 
@@ -43,7 +43,7 @@ export default async function SharedBiodataPage({
   const [profileRows, prefsRows, allLocations] = await Promise.all([
     db.select().from(profiles).where(eq(profiles.id, tokenRecord.profileId)).limit(1),
     db.select().from(profilePreferences).where(eq(profilePreferences.profileId, tokenRecord.profileId)).limit(1),
-    db.select().from(locations),
+    getAllLocations(),
   ]);
 
   const profile = profileRows[0];

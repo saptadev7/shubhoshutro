@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { and, desc, eq, inArray, or } from "drizzle-orm";
 import { getDb } from "@/db";
-import { connections, conversations, interests, locations, profiles } from "@/db/schema";
+import { connections, conversations, interests, profiles } from "@/db/schema";
 import { ActionForm, ActionSubmit } from "@/components/ui/action-form";
 import { Badge, Card } from "@/components/ui/card";
 import { buttonVariants } from "@/components/ui/button";
@@ -23,7 +23,7 @@ import {
   declineInterestAction,
   withdrawInterestAction,
 } from "@/app/actions/interests";
-import { getPhotoMapForProfiles, getViewer, locationLabel, type LocationRow } from "@/lib/data/access";
+import { getAllLocations, getPhotoMapForProfiles, getViewer, locationLabel, type LocationSummary } from "@/lib/data/access";
 import type { ProfileRow } from "@/lib/data/access";
 import { calculateAge, formatRelativeTime } from "@/lib/format";
 import { getI18n } from "@/lib/i18n";
@@ -90,7 +90,7 @@ export default async function InterestsPage({
     ids.length > 0
       ? db.select().from(profiles).where(inArray(profiles.id, ids))
       : Promise.resolve([] as ProfileRow[]),
-    db.select().from(locations),
+    getAllLocations(),
     getPhotoMapForProfiles(
       me,
       await db
@@ -101,7 +101,7 @@ export default async function InterestsPage({
   ]);
 
   const profileMap = new Map(profileRows.map((row) => [row.id, row]));
-  const locMap = new Map<string, LocationRow>(allLocations.map((row) => [row.id, row]));
+  const locMap = new Map<string, LocationSummary>(allLocations.map((row) => [row.id, row]));
   const photoFor = (profile: ProfileRow) =>
     profile.photoVisibility === "hidden" ? null : photoMap.get(profile.id)?.[0]?.id ?? null;
 

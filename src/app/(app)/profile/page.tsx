@@ -18,14 +18,14 @@ import {
 } from "lucide-react";
 import { and, asc, desc, eq, ne } from "drizzle-orm";
 import { getDb } from "@/db";
-import { locations, profilePhotos } from "@/db/schema";
+import { profilePhotos } from "@/db/schema";
 import { PhotoManager } from "@/components/app/photo-manager";
 import { NoticeCard, PageHeader } from "@/components/app/profile-bits";
 import { ActionForm, ActionSubmit } from "@/components/ui/action-form";
 import { Badge, Card } from "@/components/ui/card";
 import { buttonVariants } from "@/components/ui/button";
 import { confirmSettlementAction } from "@/app/actions/profile";
-import { getViewer, locationLabel } from "@/lib/data/access";
+import { getAllLocations, getViewer, locationLabel } from "@/lib/data/access";
 import { MAX_PHOTOS_PER_PROFILE } from "@/lib/domain/constants";
 import { calculateAge, formatDate } from "@/lib/format";
 import { getI18n } from "@/lib/i18n";
@@ -51,7 +51,7 @@ export default async function MePage() {
       .from(profilePhotos)
       .where(and(eq(profilePhotos.profileId, profile.id), ne(profilePhotos.status, "removed")))
       .orderBy(desc(profilePhotos.isPrimary), asc(profilePhotos.sortOrder)),
-    db.select().from(locations),
+    getAllLocations(),
   ]);
   const locMap = new Map(allLocations.map((row) => [row.id, row]));
   const locLabel = (id: string) => {

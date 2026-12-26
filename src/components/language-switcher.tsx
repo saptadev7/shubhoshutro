@@ -27,7 +27,8 @@ function LocaleButton({
       disabled={pending || active}
       aria-pressed={active}
       className={cn(
-        "rounded-full px-2.5 py-1 text-[11px] font-bold leading-none transition-colors disabled:cursor-default",
+        "rounded-full px-2.5 py-1 text-[11px] font-bold leading-none transition-all disabled:cursor-default",
+        pending && "opacity-60 animate-pulse",
         active
           ? tone === "dark"
             ? "bg-mustard text-ink"

@@ -31,7 +31,6 @@ import {
   conversations,
   hiddenProfiles,
   interests,
-  locations,
   profilePhotos,
   profilePreferences,
   profileViews,
@@ -56,7 +55,7 @@ import {
   toggleShortlistAction,
   withdrawInterestAction,
 } from "@/app/actions/interests";
-import { getViewer, locationLabel, toMatchProfile } from "@/lib/data/access";
+import { getAllLocations, getViewer, locationLabel, toMatchProfile } from "@/lib/data/access";
 import { computeCompatibility, passesVisibilityFilters, type MatchReason } from "@/lib/domain/matching";
 import { calculateAge, formatDate, formatHeight } from "@/lib/format";
 import { getI18n } from "@/lib/i18n";
@@ -118,18 +117,15 @@ export default async function ProfileDetailPage({
     if (blockRows.length > 0 || hiddenRows.length > 0) return unavailable;
   }
 
-  const [targetPrefsRows, targetLocRows, allLocations, targetUserRows] = await Promise.all([
+  const [targetPrefsRows, allLocations, targetUserRows] = await Promise.all([
     db.select().from(profilePreferences).where(eq(profilePreferences.profileId, target.id)).limit(1),
-    target.currentLocalityId
-      ? db.select().from(locations).where(eq(locations.id, target.currentLocalityId)).limit(1)
-      : Promise.resolve([]),
-    db.select().from(locations),
+    getAllLocations(),
     db.select({ phoneVerifiedAt: users.phoneVerifiedAt }).from(users).where(eq(users.id, target.userId)).limit(1),
   ]);
   const targetPrefs = targetPrefsRows[0];
   if (!targetPrefs) return unavailable;
-  const targetLocation = targetLocRows[0] ?? null;
   const locMap = new Map(allLocations.map((row) => [row.id, row]));
+  const targetLocation = target.currentLocalityId ? locMap.get(target.currentLocalityId) ?? null : null;
 
   const viewerMatch = toMatchProfile(viewer.profile, viewer.prefs, viewer.location);
   const targetMatch = toMatchProfile(target, targetPrefs, targetLocation);

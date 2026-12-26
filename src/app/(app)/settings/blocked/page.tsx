@@ -2,12 +2,12 @@ import Link from "next/link";
 import { ArrowLeft, Eye, EyeOff, ShieldAlert, ShieldCheck } from "lucide-react";
 import { desc, eq, inArray } from "drizzle-orm";
 import { getDb } from "@/db";
-import { blocks, hiddenProfiles, locations, profiles } from "@/db/schema";
+import { blocks, hiddenProfiles, profiles } from "@/db/schema";
 import { unblockProfileAction, unhideProfileAction } from "@/app/actions/interests";
 import { Avatar, EmptyState, PageHeader } from "@/components/app/profile-bits";
 import { ActionForm, ActionSubmit } from "@/components/ui/action-form";
 import { AppRow, AppSection, Card } from "@/components/ui/card";
-import { locationLabel, requireViewer } from "@/lib/data/access";
+import { getAllLocations, locationLabel, requireViewer } from "@/lib/data/access";
 import { calculateAge } from "@/lib/format";
 import { getI18n } from "@/lib/i18n";
 
@@ -30,7 +30,7 @@ export default async function BlockedProfilesPage() {
       .from(hiddenProfiles)
       .where(eq(hiddenProfiles.profileId, viewer.profile.id))
       .orderBy(desc(hiddenProfiles.createdAt)),
-    db.select().from(locations),
+    getAllLocations(),
   ]);
 
   const ids = Array.from(

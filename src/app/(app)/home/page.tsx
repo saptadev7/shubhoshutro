@@ -3,13 +3,13 @@ import { redirect } from "next/navigation";
 import { ArrowRight, Bell, CheckCircle2, Compass, Inbox, MapPin, Search, Settings2, ShieldCheck, Sparkles } from "lucide-react";
 import { and, count, desc, eq, gte, inArray, ne } from "drizzle-orm";
 import { getDb } from "@/db";
-import { interests, locations, profilePhotos, profiles } from "@/db/schema";
+import { interests, profilePhotos, profiles } from "@/db/schema";
 import { LockedProfileCard, ProfileCard } from "@/components/app/profile-card";
 import { NoticeCard, PageHeader } from "@/components/app/profile-bits";
 import { ActionForm, ActionSubmit } from "@/components/ui/action-form";
 import { buttonVariants } from "@/components/ui/button";
 import { confirmSettlementAction } from "@/app/actions/profile";
-import { getCandidatePool, getViewer, locationLabel, toMatchProfile } from "@/lib/data/access";
+import { getAllLocations, getCandidatePool, getViewer, locationLabel, toMatchProfile } from "@/lib/data/access";
 import { MAX_PHOTOS_PER_PROFILE } from "@/lib/domain/constants";
 import { computeCompatibility, passesVisibilityFilters } from "@/lib/domain/matching";
 import type { MatchReason } from "@/lib/domain/matching";
@@ -54,7 +54,7 @@ export default async function HomePage() {
   const primaryPhoto = new Map<string, string>();
   for (const row of photoRows) if (!primaryPhoto.has(row.profileId)) primaryPhoto.set(row.profileId, row.id);
 
-  const activeLocRows = await db.select().from(locations);
+  const activeLocRows = await getAllLocations();
   const locMap = new Map(activeLocRows.map((row) => [row.id, row]));
 
   const [receivedRows, thisWeekCount, ownPhotoRows] = await Promise.all([

@@ -516,7 +516,6 @@ export function OnboardingWizard({
     }
     toast.success(mode === "draft" ? t.onboarding.draftSaved : t.common.saved);
     router.push(afterSaveHref);
-    router.refresh();
   };
 
   const handleBack = () => {

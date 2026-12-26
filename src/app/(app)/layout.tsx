@@ -1,4 +1,4 @@
-import { and, count, eq, inArray, isNull, ne } from "drizzle-orm";
+import { and, count, eq, inArray, isNull, ne, or } from "drizzle-orm";
 import { getDb } from "@/db";
 import { conversations, interests, messages, notifications, profilePhotos } from "@/db/schema";
 import { AppShell, type ShellViewer } from "@/components/app/app-shell";
@@ -14,9 +14,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   let shellViewer: ShellViewer = null;
   let interestCount = 0;
   let chatCount = 0;
+  let notificationCount = 0;
 
   if (viewer) {
-    const [photoRows, interestRows, conversationRows] = await Promise.all([
+    const [photoRows, interestRows, conversationRows, notificationRows] = await Promise.all([
       db
         .select({ id: profilePhotos.id })
         .from(profilePhotos)
@@ -30,19 +31,17 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       db
         .select({ id: conversations.id })
         .from(conversations)
-        .where(eq(conversations.profileAId, viewer.profile.id)),
+        .where(or(eq(conversations.profileAId, viewer.profile.id), eq(conversations.profileBId, viewer.profile.id))),
+      db
+        .select({ value: count() })
+        .from(notifications)
+        .where(and(eq(notifications.userId, user.id), isNull(notifications.readAt))),
     ]);
 
     interestCount = interestRows[0]?.value ?? 0;
+    notificationCount = notificationRows[0]?.value ?? 0;
 
-    const conversationIds = conversationRows
-      .concat(
-        await db
-          .select({ id: conversations.id })
-          .from(conversations)
-          .where(eq(conversations.profileBId, viewer.profile.id)),
-      )
-      .map((row) => row.id);
+    const conversationIds = conversationRows.map((row) => row.id);
 
     if (conversationIds.length > 0) {
       const unread = await db
@@ -71,15 +70,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       photoId: photoRows[0]?.id ?? null,
       status: viewer.profile.status,
     };
-  }
-
-  const notificationRows = await db
-    .select({ value: count() })
-    .from(notifications)
-    .where(and(eq(notifications.userId, user.id), isNull(notifications.readAt)));
-
-  if (!viewer && user.role !== "member") {
-    // Staff without a member profile still get a usable shell; moderation lives at /admin.
+  } else {
+    const notificationRows = await db
+      .select({ value: count() })
+      .from(notifications)
+      .where(and(eq(notifications.userId, user.id), isNull(notifications.readAt)));
+    notificationCount = notificationRows[0]?.value ?? 0;
   }
 
   return (
@@ -89,7 +85,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       isStaff={user.role === "admin" || user.role === "moderator"}
       counts={{
         interests: interestCount,
-        notifications: notificationRows[0]?.value ?? 0,
+        notifications: notificationCount,
         chats: chatCount,
       }}
     >

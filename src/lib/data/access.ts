@@ -1,5 +1,6 @@
 import "server-only";
 import { cache } from "react";
+import { unstable_cache } from "next/cache";
 import { redirect } from "next/navigation";
 import { and, eq, inArray, ne, or } from "drizzle-orm";
 import { getDb } from "@/db";
@@ -26,7 +27,7 @@ export type ViewerContext = {
   user: SessionUser;
   profile: ProfileRow;
   prefs: PrefRow;
-  location: LocationRow | null;
+  location: LocationSummary | null;
 };
 
 export const defaultPreferences = (profileId: string): PrefRow => ({
@@ -63,7 +64,21 @@ export const getViewer = cache(async (): Promise<ViewerContext | null> => {
   const [prefRows, locationRows] = await Promise.all([
     db.select().from(profilePreferences).where(eq(profilePreferences.profileId, profile.id)).limit(1),
     profile.currentLocalityId
-      ? db.select().from(locations).where(eq(locations.id, profile.currentLocalityId)).limit(1)
+      ? db
+          .select({
+            id: locations.id,
+            name: locations.name,
+            nameBn: locations.nameBn,
+            zone: locations.zone,
+            district: locations.district,
+            municipality: locations.municipality,
+            serviceEligible: locations.serviceEligible,
+            isActive: locations.isActive,
+            sortOrder: locations.sortOrder,
+          })
+          .from(locations)
+          .where(eq(locations.id, profile.currentLocalityId))
+          .limit(1)
       : Promise.resolve([]),
   ]);
 
@@ -98,19 +113,59 @@ export function isAdmin(user: Pick<SessionUser, "role"> | null | undefined): boo
   return user?.role === "admin" || user?.role === "moderator";
 }
 
-export const getActiveLocations = cache(async (): Promise<LocationRow[]> => {
-  const db = await getDb();
-  return db
-    .select()
-    .from(locations)
-    .where(and(eq(locations.isActive, true), eq(locations.serviceEligible, true)))
-    .orderBy(locations.sortOrder, locations.name);
-});
+export type LocationSummary = Pick<
+  LocationRow,
+  "id" | "name" | "nameBn" | "zone" | "district" | "municipality" | "serviceEligible" | "isActive" | "sortOrder"
+>;
 
-export const getAllLocations = cache(async (): Promise<LocationRow[]> => {
-  const db = await getDb();
-  return db.select().from(locations).orderBy(locations.sortOrder, locations.name);
-});
+const fetchActiveLocationsCached = unstable_cache(
+  async (): Promise<LocationSummary[]> => {
+    const db = await getDb();
+    return db
+      .select({
+        id: locations.id,
+        name: locations.name,
+        nameBn: locations.nameBn,
+        zone: locations.zone,
+        district: locations.district,
+        municipality: locations.municipality,
+        serviceEligible: locations.serviceEligible,
+        isActive: locations.isActive,
+        sortOrder: locations.sortOrder,
+      })
+      .from(locations)
+      .where(and(eq(locations.isActive, true), eq(locations.serviceEligible, true)))
+      .orderBy(locations.sortOrder, locations.name);
+  },
+  ["active-locations-v1"],
+  { revalidate: 120, tags: ["locations"] },
+);
+
+const fetchAllLocationsCached = unstable_cache(
+  async (): Promise<LocationSummary[]> => {
+    const db = await getDb();
+    return db
+      .select({
+        id: locations.id,
+        name: locations.name,
+        nameBn: locations.nameBn,
+        zone: locations.zone,
+        district: locations.district,
+        municipality: locations.municipality,
+        serviceEligible: locations.serviceEligible,
+        isActive: locations.isActive,
+        sortOrder: locations.sortOrder,
+      })
+      .from(locations)
+      .orderBy(locations.sortOrder, locations.name);
+  },
+  ["all-locations-v1"],
+  { revalidate: 120, tags: ["locations"] },
+);
+
+export const getActiveLocations = cache(async (): Promise<LocationSummary[]> => fetchActiveLocationsCached());
+
+export const getAllLocations = cache(async (): Promise<LocationSummary[]> => fetchAllLocationsCached());
 
 export function locationLabel(location: Pick<LocationRow, "name" | "nameBn">, locale: "bn" | "en") {
   return locale === "bn" ? location.nameBn : location.name;
@@ -166,7 +221,7 @@ export function toMatchProfile(
 export type CandidateRecord = {
   profile: ProfileRow;
   prefs: PrefRow;
-  location: LocationRow | null;
+  location: LocationSummary | null;
   match: MatchProfile;
 };
 
@@ -196,11 +251,25 @@ export type ViewerMatchInput = {
   match: MatchProfile;
 };
 
-export async function getCandidatePool(viewer: ViewerMatchInput): Promise<CandidateRecord[]> {
+export const getCandidatePool = cache(async (viewer: ViewerMatchInput): Promise<CandidateRecord[]> => {
   const db = await getDb();
   const excluded = await getExcludedProfileIds(viewer.profileId);
   const rows = await db
-    .select({ profile: profiles, prefs: profilePreferences, location: locations })
+    .select({
+      profile: profiles,
+      prefs: profilePreferences,
+      location: {
+        id: locations.id,
+        name: locations.name,
+        nameBn: locations.nameBn,
+        zone: locations.zone,
+        district: locations.district,
+        municipality: locations.municipality,
+        serviceEligible: locations.serviceEligible,
+        isActive: locations.isActive,
+        sortOrder: locations.sortOrder,
+      },
+    })
     .from(profiles)
     .innerJoin(profilePreferences, eq(profilePreferences.profileId, profiles.id))
     .leftJoin(locations, eq(locations.id, profiles.currentLocalityId))
@@ -228,7 +297,7 @@ export async function getCandidatePool(viewer: ViewerMatchInput): Promise<Candid
     });
   }
   return candidates;
-}
+});
 
 export type RankedCandidate = CandidateRecord & {
   compatibility: Compatibility;

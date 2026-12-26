@@ -2,12 +2,12 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { and, asc, desc, eq, gt, isNull } from "drizzle-orm";
 import { getDb } from "@/db";
-import { biodataShareTokens, locations, profilePhotos } from "@/db/schema";
+import { biodataShareTokens, profilePhotos } from "@/db/schema";
 import { BiodataShareCard } from "@/components/app/biodata-share-card";
 import { PrintBiodataButton } from "@/components/app/print-biodata-button";
 import { Logo } from "@/components/brand/logo";
 import { Card } from "@/components/ui/card";
-import { requireViewer, locationLabel } from "@/lib/data/access";
+import { getAllLocations, requireViewer, locationLabel } from "@/lib/data/access";
 import { calculateAge, formatHeight } from "@/lib/format";
 import { getI18n } from "@/lib/i18n";
 
@@ -28,7 +28,7 @@ export default async function BiodataPage() {
       .where(and(eq(profilePhotos.profileId, profile.id), eq(profilePhotos.status, "approved")))
       .orderBy(desc(profilePhotos.isPrimary), asc(profilePhotos.sortOrder))
       .limit(1),
-    db.select().from(locations),
+    getAllLocations(),
     db
       .select({ token: biodataShareTokens.token, expiresAt: biodataShareTokens.expiresAt })
       .from(biodataShareTokens)

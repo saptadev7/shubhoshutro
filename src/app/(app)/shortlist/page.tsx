@@ -3,13 +3,13 @@ import { redirect } from "next/navigation";
 import { BookmarkX, Users } from "lucide-react";
 import { desc, eq, inArray } from "drizzle-orm";
 import { getDb } from "@/db";
-import { locations, profiles, shortlists } from "@/db/schema";
+import { profiles, shortlists } from "@/db/schema";
 import { ProfileCard } from "@/components/app/profile-card";
 import { EmptyState, PageHeader } from "@/components/app/profile-bits";
 import { ActionForm, ActionSubmit } from "@/components/ui/action-form";
 import { buttonVariants } from "@/components/ui/button";
 import { toggleShortlistAction } from "@/app/actions/interests";
-import { getPhotoMapForProfiles, getViewer, locationLabel } from "@/lib/data/access";
+import { getAllLocations, getPhotoMapForProfiles, getViewer, locationLabel } from "@/lib/data/access";
 import { calculateAge } from "@/lib/format";
 import { getI18n } from "@/lib/i18n";
 
@@ -36,7 +36,7 @@ export default async function ShortlistPage() {
           .from(profiles)
           .where(inArray(profiles.id, targetIds))
       : Promise.resolve([]),
-    db.select().from(locations),
+    getAllLocations(),
   ]);
 
   const visible = profileRows.filter((p) => p.status === "approved" && p.visibility !== "hidden");

@@ -5,7 +5,7 @@
   "description": "Kolkata-first Hindu Bengali matrimonial platform. Two lives. One city. A shared future.",
   "lang": "bn-IN",
   "dir": "ltr",
-  "start_url": "/login",
+  "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait-primary",

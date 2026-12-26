@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useFormStatus } from "react-dom";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
+import { NavigationProgress } from "@/components/app/navigation-progress";
 import {
   Bell,
   Bookmark,
@@ -140,6 +141,9 @@ export function AppShell({
 
   return (
     <div className="min-h-dvh bg-paper/50">
+      <Suspense fallback={null}>
+        <NavigationProgress />
+      </Suspense>
       {/* Desktop sidebar */}
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-68 flex-col border-r border-line bg-shankha lg:flex">
         <div className="flex h-18 shrink-0 items-center border-b border-line px-6">
