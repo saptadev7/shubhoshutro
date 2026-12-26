@@ -1,36 +1,35 @@
 ﻿import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { and, eq } from "drizzle-orm";
-import { getDb } from "@/db";
-import { users } from "@/db/schema";
 import { BrandMark, Logo } from "@/components/brand/logo";
 import { LanguageSwitcher } from "@/components/language-switcher";
-import { LoginForm } from "@/components/auth/login-form";
-import { getSessionUser, isDemoMode } from "@/lib/auth";
+import { WelcomeAuth } from "@/components/auth/welcome-auth";
+import { getSessionUser, hasProfile } from "@/lib/auth";
 import { isGoogleAuthConfigured } from "@/lib/google-auth";
 
 export const metadata: Metadata = {
-  title: "Log in",
+  title: "Welcome",
 };
 
-export default async function LoginPage() {
-  const user = await getSessionUser();
-  if (user) redirect(user.role === "member" ? "/home" : "/admin");
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}) {
+  const sp = await searchParams;
+  const mode = typeof sp.mode === "string" ? sp.mode : undefined;
+  const link = typeof sp.link === "string" ? sp.link : null;
 
-  const demoMode = isDemoMode();
-  const googleEnabled = isGoogleAuthConfigured();
-  const demoPhones = { member: false, male: false, admin: false };
-  if (demoMode) {
-    const db = await getDb();
-    const rows = await db
-      .select({ phone: users.phone, status: users.status })
-      .from(users)
-      .where(and(eq(users.status, "active")));
-    const active = new Set(rows.map((row) => row.phone));
-    demoPhones.member = active.has("9830000001");
-    demoPhones.male = active.has("9830000011");
-    demoPhones.admin = active.has("9000000000");
+  const user = await getSessionUser();
+  if (user && mode !== "reset") {
+    if (user.role !== "member") redirect("/admin");
+    const profileExists = await hasProfile(user.id);
+    if (!profileExists) redirect("/onboarding");
+    if (!user.phoneVerifiedAt) redirect("/onboarding?step=verify-mobile");
+    redirect("/home");
   }
+
+  const googleEnabled = isGoogleAuthConfigured();
+  const initialMode = mode === "reset" ? "reset" : "welcome";
 
   return (
     <div className="flex min-h-dvh flex-col bg-shankha">
@@ -43,7 +42,7 @@ export default async function LoginPage() {
       </div>
 
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-5 pb-10 pt-2 sm:px-0">
-        <LoginForm demoMode={demoMode} demoPhones={demoPhones} googleEnabled={googleEnabled} />
+        <WelcomeAuth googleEnabled={googleEnabled} initialMode={initialMode} linkToken={link} />
       </main>
     </div>
   );

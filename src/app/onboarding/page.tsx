@@ -1,20 +1,36 @@
-import { redirect } from "next/navigation";
+﻿import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/auth";
 import { getActiveLocations, getViewer } from "@/lib/data/access";
-import { getI18n } from "@/lib/i18n";
-import { PhoneLinkForm } from "@/components/app/phone-link-form";
 import { OnboardingWizard } from "@/components/onboarding/onboarding-wizard";
+import { MobileVerificationStep } from "@/components/app/mobile-verification-step";
 
 export const metadata = { title: "Create your profile" };
 
-export default async function OnboardingPage() {
+export default async function OnboardingPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}) {
+  const sp = await searchParams;
+  const forceVerify = sp.step === "verify-mobile";
+
   const user = await getSessionUser();
   if (!user) redirect("/login");
   if (user.role !== "member") redirect("/admin");
 
   const viewer = await getViewer();
-  if (viewer && viewer.profile.status === "approved") redirect("/profile/edit");
+  if (viewer && viewer.profile.status === "approved" && user.phoneVerifiedAt) redirect("/profile/edit");
 
+  // Final mandatory step: mobile verification after onboarding/profile is complete.
+  if (viewer && (!user.phoneVerifiedAt || forceVerify)) {
+    return (
+      <div className="min-h-dvh bg-shankha">
+        <MobileVerificationStep initialPhone={user.phone} />
+      </div>
+    );
+  }
+
+  // If user somehow lands here with phone verified but no profile, continue onboarding.
   const locations = await getActiveLocations();
   const locationOptions = locations.map((location) => ({
     id: location.id,
@@ -101,35 +117,14 @@ export default async function OnboardingPage() {
     };
   }
 
-  const { locale } = await getI18n();
-  const isBn = locale === "bn";
-
   return (
-    <>
-      {!user.phoneVerifiedAt ? (
-        <div className="mx-auto mt-4 w-full max-w-4xl px-4 sm:px-6">
-          <div className="rounded-2xl border border-ink bg-mustard-soft/60 p-4 text-sm text-ink">
-            <p className="font-bold">
-              {isBn
-                ? "প্রোফাইল জমা দেওয়ার আগে আপনার মোবাইল নম্বর OTP দিয়ে যাচাই করা আবশ্যক।"
-                : "Mobile OTP verification is required before submitting your profile for review."}
-            </p>
-            <p className="mt-1 text-xs text-muted">
-              {isBn
-                ? "আপনার নম্বর কখনও প্রোফাইলে দেখানো হয় না। নিচে থেকে এখনই যাচাই করে নিতে পারেন।"
-                : "Your number is never shown publicly. You can verify it right here before finishing."}
-            </p>
-            <PhoneLinkForm hasPhone={Boolean(user.phone)} />
-          </div>
-        </div>
-      ) : null}
-      <OnboardingWizard
-        locations={locationOptions}
-        initial={initial}
-        profileId={profileId}
-        isResume={Boolean(viewer)}
-        rejectionReason={viewer?.profile.rejectionReason ?? null}
-      />
-    </>
+    <OnboardingWizard
+      locations={locationOptions}
+      initial={initial}
+      profileId={profileId}
+      isResume={Boolean(viewer)}
+      rejectionReason={viewer?.profile.rejectionReason ?? null}
+      afterSaveHref={user.phoneVerifiedAt ? "/home" : "/onboarding?step=verify-mobile"}
+    />
   );
 }

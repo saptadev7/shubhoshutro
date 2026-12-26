@@ -70,6 +70,7 @@ export const users = pgTable(
     aadhaarVerifiedAt: timestamp("aadhaar_verified_at", { withTimezone: true }),
     email: text("email"),
     emailVerifiedAt: timestamp("email_verified_at", { withTimezone: true }),
+    passwordHash: text("password_hash"),
     googleId: text("google_id"),
     avatarUrl: text("avatar_url"),
     role: text("role").$type<UserRole>().default("member").notNull(),
@@ -117,6 +118,26 @@ export const otpCodes = pgTable(
     createdAt: createdAt(),
   },
   (t) => [index("otp_phone_created_idx").on(t.phone, t.createdAt)],
+);
+
+export const authTokens = pgTable(
+  "auth_tokens",
+  {
+    id: id(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    kind: text("kind").$type<"email_verify" | "password_reset" | "google_link">().notNull(),
+    tokenHash: text("token_hash").notNull(),
+    payload: text("payload"),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    consumedAt: timestamp("consumed_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("auth_tokens_user_kind_idx").on(t.userId, t.kind),
+    index("auth_tokens_hash_idx").on(t.tokenHash),
+  ],
 );
 
 export const locations = pgTable(

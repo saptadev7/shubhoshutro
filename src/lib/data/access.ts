@@ -97,15 +97,17 @@ export async function requireUser(): Promise<SessionUser> {
 }
 
 export async function requireViewer(): Promise<ViewerContext> {
-  await requireUser();
+  const user = await requireUser();
   const viewer = await getViewer();
   if (!viewer) redirect("/onboarding");
+  if (!user.phoneVerifiedAt) redirect("/onboarding?step=verify-mobile");
   return viewer;
 }
 
 export async function requireAdmin(): Promise<SessionUser> {
   const user = await requireUser();
   if (user.role !== "admin" && user.role !== "moderator") redirect("/home");
+  if (!user.phoneVerifiedAt) redirect("/onboarding?step=verify-mobile");
   return user;
 }
 

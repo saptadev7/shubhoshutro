@@ -1,4 +1,4 @@
-"use server";
+﻿"use server";
 
 import { revalidatePath } from "next/cache";
 import { and, eq, ne } from "drizzle-orm";
@@ -658,3 +658,4 @@ export async function submitVerificationAction(
   revalidatePath("/admin");
   return actionSuccess("verification_submitted");
 }
+

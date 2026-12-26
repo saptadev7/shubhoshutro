@@ -1,9 +1,10 @@
-import { NextResponse } from "next/server";
+﻿import { NextResponse } from "next/server";
 import { and, eq, isNull } from "drizzle-orm";
 import { getDb } from "@/db";
 import { users } from "@/db/schema";
 import { createSession, hasProfile } from "@/lib/auth";
 import { exchangeGoogleCode, verifyGoogleState } from "@/lib/google-auth";
+import { createAuthToken } from "@/lib/password-auth";
 
 export async function GET(request: Request) {
   const url = new URL(request.url);
@@ -43,18 +44,14 @@ export async function GET(request: Request) {
       await db.select().from(users).where(and(eq(users.email, email), isNull(users.deletedAt))).limit(1)
     )[0];
     if (byEmail) {
-      // Link Google to an existing account (email match).
-      const [updated] = await db
-        .update(users)
-        .set({
-          googleId: profile.sub,
-          emailVerifiedAt: profile.email_verified ? now : byEmail.emailVerifiedAt,
-          avatarUrl: profile.picture ?? byEmail.avatarUrl,
-          lastActiveAt: now,
-        })
-        .where(eq(users.id, byEmail.id))
-        .returning();
-      user = updated;
+      // Existing email/password account: do not auto-merge. Require ownership proof then link.
+      const { token } = await createAuthToken({
+        userId: byEmail.id,
+        kind: "google_link",
+        payload: JSON.stringify({ googleId: profile.sub, email, picture: profile.picture ?? null, emailVerified: !!profile.email_verified }),
+        ttlMs: 15 * 60 * 1000,
+      });
+      return NextResponse.redirect(new URL(`/login?error=google_link_required&link=${encodeURIComponent(token)}`, url.origin));
     }
   }
 
@@ -71,6 +68,8 @@ export async function GET(request: Request) {
       })
       .returning();
     user = created;
+  } else {
+    await db.update(users).set({ lastActiveAt: now, avatarUrl: profile.picture ?? user.avatarUrl }).where(eq(users.id, user.id));
   }
 
   if (user.status !== "active") {
@@ -82,7 +81,7 @@ export async function GET(request: Request) {
   const destination = user.role === "admin" || user.role === "moderator"
     ? "/admin"
     : profileExists
-      ? (verified.next.startsWith("/") ? verified.next : "/home")
+      ? (user.phoneVerifiedAt ? (verified.next.startsWith("/") ? verified.next : "/home") : "/onboarding?step=verify-mobile")
       : "/onboarding";
   return NextResponse.redirect(new URL(destination, url.origin));
 }
