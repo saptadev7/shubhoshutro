@@ -381,8 +381,8 @@ export function OnboardingWizard({
 
   const validateStep = (key: StepKey): boolean => {
     // defaults for platform-fixed fields
-    if (!payload.religion?.trim()) (payload as any).religion = "Hindu";
-    if (!payload.motherTongue?.trim()) (payload as any).motherTongue = "Bengali";
+    if (!(payload as any).religion?.trim()) (payload as any).religion = "Hindu";
+    if (!(payload as any).motherTongue?.trim()) (payload as any).motherTongue = "Bengali";
     if (!payload.community?.trim()) (payload as any).community = "Bengali Hindu";
     const nextErrors: Record<string, string> = {};
     if (key === "gate_hindu") {
@@ -680,7 +680,7 @@ if (key === "family") {
 
           <LanguageSwitcher />
         </div>
-        <div className="mx-auto flex max-w-2xl gap-1 px-4 pb-2.5 sm:px-6" role="progressbar" aria-valuenow={stepIndex + 1} aria-valuemin={1} aria-valuemax={steps.length}>
+        <div className="mx-auto flex max-w-2xl gap-1 px-4 pb-3 sm:px-6" role="progressbar" aria-valuenow={stepIndex + 1} aria-valuemin={1} aria-valuemax={steps.length}>
           {steps.map((s, idx) => (
             <span
               key={s}
@@ -1870,7 +1870,7 @@ if (key === "family") {
       </main>
 
       {/* App-style fixed bottom navigation */}
-      <footer className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-shankha/95 px-4 pb-[calc(0.875rem+env(safe-area-inset-bottom))] pt-3 backdrop-blur-md">
+      <footer className="fixed inset-x-0 bottom-0 z-30 border-t border-black/10 bg-mustard/95 px-4 pb-[calc(0.875rem+env(safe-area-inset-bottom))] pt-3 backdrop-blur-md">
         <div className="mx-auto flex max-w-2xl items-center gap-3">
           <Button
             type="button"

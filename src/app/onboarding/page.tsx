@@ -28,7 +28,7 @@ export default async function OnboardingPage({
   // While onboarding is still in progress, `?step=verify-mobile` is ignored.
   if (onboardingCompleted && (!user.phoneVerifiedAt || requestedVerify)) {
     return (
-      <div className="min-h-dvh bg-shankha">
+      <div className="min-h-dvh bg-mustard">
         <MobileVerificationStep initialPhone={user.phone} />
       </div>
     );
