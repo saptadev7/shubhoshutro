@@ -294,6 +294,7 @@ export async function saveProfileAction(
     fatherOccupation: data.fatherOccupation,
     motherOccupation: data.motherOccupation,
     siblings: data.siblings,
+      familyMembersCount: (data as any).familyMembersCount ?? null,
     familyLocation: data.familyLocation,
     diet: data.diet,
     smoking: data.smoking,

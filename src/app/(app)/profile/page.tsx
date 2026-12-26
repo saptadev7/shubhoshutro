@@ -319,6 +319,53 @@ export default async function MePage() {
             </div>
           </Card>
 
+          {/* Profile at a glance */}
+          <Card className="p-5 sm:p-6">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h2 className="font-editorial text-xl font-bold text-ink">{isBn ? "প্রোফাইল এক নজরে" : "Profile at a glance"}</h2>
+                <p className="mt-1 text-sm text-muted">{isBn ? "আপনি যে তথ্য দিয়েছেন — অন্যরা যা দেখবে।" : "Your details — the same info others will see."}</p>
+              </div>
+              <Link href="/profile/edit" className={buttonVariants({ variant: "outline", size: "xs" })}><Pencil aria-hidden />{t.common.edit}</Link>
+            </div>
+            <dl className="mt-4 grid gap-x-6 gap-y-3 sm:grid-cols-2 text-sm">
+              {([
+                [isBn ? "পূর্ণ নাম" : "Full name", profile.displayName],
+                [isBn ? "বয়স" : "Age", String(age)],
+                [isBn ? "লিঙ্গ" : "Gender", (t.enums.gender as any)[profile.gender] || profile.gender],
+                [isBn ? "উচ্চতা" : "Height", profile.heightCm ? `${Math.floor(profile.heightCm/30.48)}'${Math.round((profile.heightCm/2.54)%12)}" (${profile.heightCm} cm)` : null],
+                [isBn ? "বৈবাহিক অবস্থা" : "Marital status", (t.enums.marital as any)[profile.maritalStatus] || profile.maritalStatus],
+                [isBn ? "ধর্ম" : "Religion", profile.religion],
+                [isBn ? "মাতৃভাষা" : "Mother tongue", profile.motherTongue],
+                [isBn ? "সম্প্রদায়" : "Community", profile.community],
+                [isBn ? "বর্তমান অবস্থান" : "Current location", [profile.currentCity, profile.currentState, profile.currentCountry || "India"].filter(Boolean).join(", ")],
+                [isBn ? "আদি বাড়ি" : "Adi Bari / Hometown", [profile.hometownCity, profile.hometownState, profile.hometownCountry || "India"].filter(Boolean).join(", ")],
+                [isBn ? "শিক্ষা" : "Education", (profile.qualification ? (t.enums.education as any)[profile.qualification] : null) || profile.qualification],
+                [isBn ? "প্রতিষ্ঠান" : "Institution", profile.institution],
+                [isBn ? "পেশা" : "Occupation", profile.occupation],
+                [isBn ? "কর্মসংস্থান" : "Employment", (t.enums.employment as any)[profile.employmentType || ""] || profile.employmentType],
+                [isBn ? "সংস্থা" : "Employer", profile.employer],
+                [isBn ? "বার্ষিক আয়" : "Annual income", (t.enums.income as any)[profile.incomeRange || ""] || profile.incomeRange],
+                [isBn ? "পরিবারের ধরন" : "Family type", (t.enums.familyType as any)[profile.familyType || ""] || profile.familyType],
+                [isBn ? "পরিবারের সদস্য সংখ্যা" : "Family members", (profile as any).familyMembersCount ? String((profile as any).familyMembersCount) : null],
+                [isBn ? "বাবার পেশা" : "Father's occupation", profile.fatherOccupation],
+                [isBn ? "মায়ের পেশা" : "Mother's occupation", profile.motherOccupation],
+                [isBn ? "ভাইবোন" : "Siblings", profile.siblings],
+                [isBn ? "খাদ্যাভ্যাস" : "Diet", (t.enums.diet as any)[profile.diet || ""] || profile.diet],
+                [isBn ? "ধূমপান" : "Smoking", (t.enums.habit as any)[profile.smoking || ""] || profile.smoking],
+                [isBn ? "মদ্যপান" : "Drinking", (t.enums.habit as any)[profile.drinking || ""] || profile.drinking],
+                [isBn ? "আগ্রহ" : "Interests", Array.isArray(profile.interests) && profile.interests.length ? (profile.interests as string[]).join(", ") : null],
+                [isBn ? "নিজের সম্পর্কে" : "About", profile.about],
+                [isBn ? "পরিবারের পরিচিতি" : "Family intro", profile.familyIntro],
+              ] as [string, any][]).filter(([,v]) => v && String(v).trim()).map(([label, value]) => (
+                <div key={String(label)} className="border-b border-line/60 pb-2">
+                  <dt className="text-[11px] font-semibold uppercase tracking-wide text-muted">{label}</dt>
+                  <dd className="mt-0.5 text-ink whitespace-pre-wrap">{value as string}</dd>
+                </div>
+              ))}
+            </dl>
+          </Card>
+
           {/* Kolkata plan */}
           <Card className="p-5 sm:p-6">
             <div className="flex flex-wrap items-start justify-between gap-3">

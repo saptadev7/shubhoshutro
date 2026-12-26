@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useMemo, useState } from "react";
 import { Field, Input, Select } from "@/components/ui/form";
@@ -51,15 +51,27 @@ export function WorldPlaceSelector({
     };
   }, []);
 
-  const selectedCountry = useMemo(
-    () =>
-      countries.find(
+  const indiaOnly = true;
+  const selectedCountry = useMemo(() => {
+    const list = indiaOnly ? countries.filter((c) => c.name.toLowerCase() === "india" || c.code.toUpperCase() === "IN") : countries;
+    return (
+      list.find(
         (c) =>
           c.name.toLowerCase() === (country || "India").trim().toLowerCase() ||
           c.code.toLowerCase() === (country || "").trim().toLowerCase(),
-      ) ?? null,
-    [countries, country],
-  );
+      ) ??
+      list[0] ??
+      null
+    );
+  }, [countries, country, indiaOnly]);
+
+  useEffect(() => {
+    if (!selectedCountry) return;
+    if ((country || "").trim().toLowerCase() !== selectedCountry.name.toLowerCase()) {
+      onChange({ country: selectedCountry.name, state: state ?? null, city: city ?? null });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedCountry?.name]);
 
   useEffect(() => {
     const code = selectedCountry?.code;
@@ -135,13 +147,17 @@ export function WorldPlaceSelector({
     };
   }, [selectedCountry?.code, selectedState?.code]);
 
+  const countryList = indiaOnly
+    ? countries.filter((c) => c.name.toLowerCase() === "india" || c.code.toUpperCase() === "IN")
+    : countries;
+
   return (
     <div className="grid gap-3 sm:grid-cols-3">
       <Field label={isBn ? "দেশ" : "Country"} htmlFor={`${idPrefix}-country`} required>
         <Select
           id={`${idPrefix}-country`}
-          disabled={disabled || countries.length === 0}
-          value={selectedCountry?.name ?? country}
+          disabled={disabled || indiaOnly || countryList.length === 0}
+          value={selectedCountry?.name ?? "India"}
           onChange={(e) => {
             onChange({
               country: e.target.value,
@@ -150,10 +166,8 @@ export function WorldPlaceSelector({
             });
           }}
         >
-          {countries.length === 0 ? (
-            <option value={country}>{country || (isBn ? "লোড হচ্ছে…" : "Loading…")}</option>
-          ) : null}
-          {countries.map((c) => (
+          {countryList.length === 0 ? <option value="India">India</option> : null}
+          {countryList.map((c) => (
             <option key={c.code} value={c.name}>
               {c.name}
             </option>
@@ -161,7 +175,7 @@ export function WorldPlaceSelector({
         </Select>
       </Field>
 
-      <Field label={isBn ? "রাজ্য / প্রদেশ" : "State / Province"} htmlFor={`${idPrefix}-state`}>
+      <Field label={isBn ? "রাজ্য" : "State / Province"} htmlFor={`${idPrefix}-state`}>
         {states.length > 0 || loadingStates ? (
           <Select
             id={`${idPrefix}-state`}
@@ -169,20 +183,14 @@ export function WorldPlaceSelector({
             value={selectedState?.name ?? state ?? ""}
             onChange={(e) => {
               onChange({
-                country: selectedCountry?.name ?? country,
+                country: selectedCountry?.name ?? "India",
                 state: e.target.value || null,
                 city: null,
               });
             }}
           >
             <option value="">
-              {loadingStates
-                ? isBn
-                  ? "লোড হচ্ছে…"
-                  : "Loading…"
-                : isBn
-                  ? "রাজ্য বেছে নিন"
-                  : "Select state"}
+              {loadingStates ? (isBn ? "লোড হচ্ছে..." : "Loading...") : isBn ? "রাজ্য বেছে নিন" : "Select state"}
             </option>
             {states.map((s) => (
               <option key={s.code} value={s.name}>
@@ -197,7 +205,7 @@ export function WorldPlaceSelector({
             value={state ?? ""}
             onChange={(e) =>
               onChange({
-                country: selectedCountry?.name ?? country,
+                country: selectedCountry?.name ?? "India",
                 state: e.target.value || null,
                 city: city,
               })
@@ -215,20 +223,14 @@ export function WorldPlaceSelector({
             value={city ?? ""}
             onChange={(e) => {
               onChange({
-                country: selectedCountry?.name ?? country,
+                country: selectedCountry?.name ?? "India",
                 state: selectedState?.name ?? state,
                 city: e.target.value || null,
               });
             }}
           >
             <option value="">
-              {loadingCities
-                ? isBn
-                  ? "লোড হচ্ছে…"
-                  : "Loading…"
-                : isBn
-                  ? "শহর বেছে নিন"
-                  : "Select city"}
+              {loadingCities ? (isBn ? "লোড হচ্ছে..." : "Loading...") : isBn ? "শহর বেছে নিন" : "Select city"}
             </option>
             {city && !cities.some((c) => c.name.toLowerCase() === city.toLowerCase()) ? (
               <option value={city}>{city}</option>
@@ -246,7 +248,7 @@ export function WorldPlaceSelector({
             value={city ?? ""}
             onChange={(e) =>
               onChange({
-                country: selectedCountry?.name ?? country,
+                country: selectedCountry?.name ?? "India",
                 state: selectedState?.name ?? state,
                 city: e.target.value || null,
               })

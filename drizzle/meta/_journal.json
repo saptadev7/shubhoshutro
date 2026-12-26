@@ -85,6 +85,13 @@
       "when": 1798277841901,
       "tag": "0011_add_strict_preferences",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798285000000,
+      "tag": "0012_add_family_members_count",
+      "breakpoints": true
     }
   ]
 }

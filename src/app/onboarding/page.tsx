@@ -88,6 +88,7 @@ export default async function OnboardingPage({
       fatherOccupation: p.fatherOccupation ?? "",
       motherOccupation: p.motherOccupation ?? "",
       siblings: p.siblings ?? "",
+      familyMembersCount: (p as any).familyMembersCount ?? null,
       familyLocation: p.familyLocation ?? "",
       diet: p.diet,
       smoking: p.smoking,

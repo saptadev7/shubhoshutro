@@ -11,10 +11,11 @@ import {
   Loader2,
   Save,
   Search,
+  Sparkles,
 } from "lucide-react";
 import { toast } from "sonner";
 import { LanguageSwitcher } from "@/components/language-switcher";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Badge, Card } from "@/components/ui/card";
 import { Checkbox, Field, Input, RadioCard, Select, Textarea } from "@/components/ui/form";
 import { useI18n } from "@/lib/i18n/client";
@@ -99,13 +100,14 @@ type InitialProfile = {
   incomeRange: import("@/lib/domain/constants").IncomeRange | null;
   familyType: import("@/lib/domain/constants").FamilyType | null;
   familyIntro: string;
+  familyMembersCount: number | null;
   fatherOccupation: string;
   motherOccupation: string;
   siblings: string;
   familyLocation: string;
   diet: import("@/lib/domain/constants").Diet | null;
   smoking: import("@/lib/domain/constants").Habit | null;
-  drinking: import("@/lib/domain/constants").Habit;
+  drinking: import("@/lib/domain/constants").Habit | null | undefined;
   interests: string[];
   lifestyle: string;
   religiousPractices: string;
@@ -126,6 +128,7 @@ const ONBOARDING_STEPS = [
   "location",
   "career",
   "family",
+  "photos",
   "preferences",
   "review",
 ] as const;
@@ -135,6 +138,7 @@ const EDIT_STEPS = [
   "location",
   "career",
   "family",
+  "photos",
   "preferences",
   "review",
 ] as const;
@@ -194,13 +198,14 @@ function emptyPayload(): InitialProfile {
     incomeRange: null,
     familyType: null,
     familyIntro: "",
+    familyMembersCount: null,
     fatherOccupation: "",
     motherOccupation: "",
     siblings: "",
     familyLocation: "",
     diet: null,
     smoking: null,
-    drinking: "prefer_not_to_say",
+    drinking: undefined as InitialProfile["drinking"] ,
     interests: [],
     lifestyle: "",
     religiousPractices: "",
@@ -431,21 +436,24 @@ export function OnboardingWizard({
           : "Select at least one preferred area in Greater Kolkata.";
       }
     }
-    if (key === "career") {
+        if (key === "career") {
       if (!payload.qualification || !payload.occupation.trim()) {
         nextErrors.career = t.onboarding.missingBasics;
       }
       if (!payload.institution.trim()) {
-        nextErrors.institution = isBn ? "শিক্ষাপ্রতিষ্ঠানের নাম লিখুন।" : "Enter your institution name.";
-      }
-      if (!payload.employer.trim()) {
-        nextErrors.employer = isBn ? "কর্মস্থলের নাম লিখুন।" : "Enter your employer or workplace.";
+        nextErrors.institution = isBn ? "প্রতিষ্ঠানের নাম লিখুন।" : "Enter your institution name.";
       }
       if (!payload.employmentType) {
-        nextErrors.employmentType = isBn ? "কর্মের ধরন বেছে নিন।" : "Select your employment type.";
+        nextErrors.employmentType = isBn ? "কাজের ধরন বেছে নিন।" : "Select your employment type.";
+      }
+      if (!payload.incomeRange) {
+        nextErrors.incomeRange = isBn ? "বার্ষিক আয় বেছে নিন।" : "Select your annual income range.";
       }
     }
-    if (key === "family") {
+if (key === "family") {
+      if (!payload.familyMembersCount || payload.familyMembersCount < 1 || payload.familyMembersCount > 20) {
+        nextErrors.familyMembersCount = isBn ? "পরিবারের মোট সদস্য সংখ্যা দিন (১–২০)।" : "Enter total family members (1–20).";
+      }
       if (!payload.familyType || payload.familyIntro.trim().length < 20 || !payload.diet) {
         nextErrors.family = isBn
           ? "পরিবারের ধরন, সংক্ষিপ্ত পরিচয় (অন্তত ২০ অক্ষর) ও খাদ্যাভ্যাস বেছে নিন।"
@@ -478,11 +486,23 @@ export function OnboardingWizard({
       }
     }
     setErrors(nextErrors);
-    return Object.keys(nextErrors).length === 0;
+    const ok = Object.keys(nextErrors).length === 0;
+    if (!ok) {
+      const firstKey = Object.keys(nextErrors)[0];
+      const idMap: Record<string, string> = { displayName:"displayName", dateOfBirth:"dob-day", heightCm:"heightCm", religion:"religion", motherTongue:"motherTongue", community:"community", about:"about", currentCity:"current-country", hometownCity:"hometown-country", settlementAreaIds:"settlementAreaIds", institution:"institution", occupation:"occupation", employmentType:"employmentType", incomeRange:"incomeRange", familyMembersCount:"familyMembersCount", familyIntro:"familyIntro", siblings:"siblings", familyDetails:"siblings", smoking:"smoking", drinking:"drinking", interests:"interestInput", intent:"intent-yes", consent:"consent" };
+      const id = idMap[firstKey] || firstKey;
+      requestAnimationFrame(() => {
+        const el = document.getElementById(id) || document.querySelector('[name="'+id+'"]');
+        if (el) { el.scrollIntoView({ behavior: "smooth", block: "center" }); (el as HTMLElement).focus?.(); }
+        else { window.scrollTo({ top: 0, behavior: "smooth" }); }
+      });
+    }
+    return ok;
   };
 
   const toActionPayload = (): ProfilePayload => ({
     ...payload,
+    drinking: (payload.drinking ?? undefined) as ProfilePayload["drinking"],
     caste: (payload.caste || null) as ProfilePayload["caste"],
     community: payload.community || null,
     familyLocation: payload.familyLocation || null,
@@ -505,6 +525,7 @@ export function OnboardingWizard({
     fatherOccupation: payload.fatherOccupation || null,
     motherOccupation: payload.motherOccupation || null,
     siblings: payload.siblings || null,
+    familyMembersCount: payload.familyMembersCount ?? null,
     gotra: payload.gotra || null,
     rashi: payload.rashi || null,
     nakshatra: payload.nakshatra || null,
@@ -1054,7 +1075,7 @@ export function OnboardingWizard({
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label={t.fields.employer} htmlFor="employer" required error={errors.employer}>
+              <Field label={t.fields.employer} htmlFor="employer" optionalLabel={t.common.optional}>
                 <Input
                   id="employer"
                   value={payload.employer}
@@ -1088,7 +1109,7 @@ export function OnboardingWizard({
               </Field>
             </div>
 
-            <Field label={t.fields.incomeRange} htmlFor="incomeRange" optionalLabel={t.common.optional}>
+            <Field label={t.fields.incomeRange} htmlFor="incomeRange" required error={errors.incomeRange}>
               <Select
                 id="incomeRange"
                 value={payload.incomeRange ?? ""}
@@ -1136,7 +1157,19 @@ export function OnboardingWizard({
                 </div>
               </Field>
 
-              <Field
+                            <Field label={isBn ? "পরিবারে মোট কতজন সদস্য?" : "How many family members in total?"} htmlFor="familyMembersCount" required error={errors.familyMembersCount} hint={isBn ? "১–২০" : "1–20"}>
+                <Input
+                  id="familyMembersCount"
+                  type="number"
+                  min={1}
+                  max={20}
+                  value={payload.familyMembersCount ?? ""}
+                  onChange={(e) => update("familyMembersCount", e.target.value ? Math.min(20, Math.max(1, Math.round(Number(e.target.value)))) : null)}
+                  placeholder={isBn ? "যেমন: ৪" : "e.g. 4"}
+                />
+              </Field>
+
+<Field
                 label={t.fields.familyIntro}
                 htmlFor="familyIntro"
                 required
@@ -1152,30 +1185,70 @@ export function OnboardingWizard({
               </Field>
 
               <div className="grid gap-4 sm:grid-cols-3">
-                <Field label={t.fields.fatherOccupation} htmlFor="fatherOccupation" required>
-                  <Input
-                    id="fatherOccupation"
-                    value={payload.fatherOccupation}
-                    onChange={(e) => update("fatherOccupation", e.target.value)}
-                    maxLength={120}
-                  />
-                </Field>
-                <Field label={t.fields.motherOccupation} htmlFor="motherOccupation" required>
-                  <Input
-                    id="motherOccupation"
-                    value={payload.motherOccupation}
-                    onChange={(e) => update("motherOccupation", e.target.value)}
-                    maxLength={120}
-                  />
-                </Field>
-                <Field label={t.fields.siblings} htmlFor="siblings" required>
-                  <Input
+                                            <Field label={t.fields.fatherOccupation} htmlFor="fatherOccupation" optionalLabel={t.common.optional}>
+                <Select id="fatherOccupation" value={["Service (Private)","Government Service","Business","Self-employed","Homemaker","Retired","Not applicable / Deceased","Other"].includes(payload.fatherOccupation ?? "") ? (payload.fatherOccupation as string) : (payload.fatherOccupation ? "Other" : "")} onChange={(e) => update("fatherOccupation", e.target.value)}>
+                  <option value="">{isBn ? "নির্বাচন করুন" : "Select"}</option>
+                  <option value="Service (Private)">Service (Private)</option>
+                  <option value="Government Service">Government Service</option>
+                  <option value="Business">Business</option>
+                  <option value="Self-employed">Self-employed</option>
+                  <option value="Homemaker">Homemaker</option>
+                  <option value="Retired">Retired</option>
+                  <option value="Not applicable / Deceased">Not applicable / Deceased</option>
+                  <option value="Other">Other</option>
+                </Select>
+                {payload.fatherOccupation && !["Service (Private)","Government Service","Business","Self-employed","Homemaker","Retired","Not applicable / Deceased","Other"].includes(payload.fatherOccupation) ? (
+                  <Input className="mt-2" value={payload.fatherOccupation === "Other" ? "" : (payload.fatherOccupation ?? "")} onChange={(e)=>update("fatherOccupation", e.target.value || "Other")} maxLength={120} placeholder={isBn ? "অন্যান্য (লিখুন)" : "Other (type)"} />
+                ) : null}
+              </Field>
+                                            <Field label={t.fields.motherOccupation} htmlFor="motherOccupation" optionalLabel={t.common.optional}>
+                <Select id="motherOccupation" value={["Service (Private)","Government Service","Business","Self-employed","Homemaker","Retired","Not applicable / Deceased","Other"].includes(payload.motherOccupation ?? "") ? (payload.motherOccupation as string) : (payload.motherOccupation ? "Other" : "")} onChange={(e) => update("motherOccupation", e.target.value)}>
+                  <option value="">{isBn ? "নির্বাচন করুন" : "Select"}</option>
+                  <option value="Service (Private)">Service (Private)</option>
+                  <option value="Government Service">Government Service</option>
+                  <option value="Business">Business</option>
+                  <option value="Self-employed">Self-employed</option>
+                  <option value="Homemaker">Homemaker</option>
+                  <option value="Retired">Retired</option>
+                  <option value="Not applicable / Deceased">Not applicable / Deceased</option>
+                  <option value="Other">Other</option>
+                </Select>
+                {payload.motherOccupation && !["Service (Private)","Government Service","Business","Self-employed","Homemaker","Retired","Not applicable / Deceased","Other"].includes(payload.motherOccupation) ? (
+                  <Input className="mt-2" value={payload.motherOccupation === "Other" ? "" : (payload.motherOccupation ?? "")} onChange={(e)=>update("motherOccupation", e.target.value || "Other")} maxLength={120} placeholder={isBn ? "অন্যান্য (লিখুন)" : "Other (type)"} />
+                ) : null}
+              </Field>
+                <Field label={isBn ? "ভাইবোন আছে?" : "Do you have siblings?"} htmlFor="siblings" required error={errors.familyDetails}>
+                  <Select
                     id="siblings"
-                    value={payload.siblings}
-                    onChange={(e) => update("siblings", e.target.value)}
+                    value={payload.siblings === "No" ? "No" : payload.siblings.startsWith("Yes") ? "Yes" : payload.siblings ? "Yes" : ""}
+                    onChange={(e) => {
+                      const v = e.target.value;
+                      if (v === "No") update("siblings", "No");
+                      else if (v === "Yes") update("siblings", payload.siblings.startsWith("Yes:") ? payload.siblings : "Yes");
+                      else update("siblings", "");
+                    }}
+                  >
+                    <option value="">{isBn ? "নির্বাচন করুন" : "Select"}</option>
+                    <option value="Yes">{isBn ? "হ্যাঁ" : "Yes"}</option>
+                    <option value="No">{isBn ? "না" : "No"}</option>
+                  </Select>
+                </Field>
+              </div>
+              {payload.siblings.startsWith("Yes") ? (
+                <Field label={isBn ? "কতজন / বিবরণ (ঐচ্ছিক)" : "How many / details (optional)"} htmlFor="siblingsDetails" optionalLabel={t.common.optional}>
+                  <Input
+                    id="siblingsDetails"
+                    value={payload.siblings === "Yes" ? "" : payload.siblings.replace(/^Yes:\s*/, "")}
+                    onChange={(e) => {
+                      const v = e.target.value.trimStart();
+                      update("siblings", v ? `Yes: ${v}` : "Yes");
+                    }}
                     maxLength={160}
+                    placeholder={isBn ? "যেমন: ১ ভাই, ১ বোন" : "e.g. 1 brother, 1 sister"}
                   />
                 </Field>
+              ) : null}
+              <div className="hidden">
               </div>
               {errors.familyDetails ? (
                 <p className="text-xs font-medium text-sindoor">{errors.familyDetails}</p>
@@ -1218,11 +1291,11 @@ export function OnboardingWizard({
                     ))}
                   </Select>
                 </Field>
-                <Field label={t.fields.drinking} htmlFor="drinking">
+                <Field label={t.fields.drinking} htmlFor="drinking" required error={errors.drinking}>
                   <Select
                     id="drinking"
-                    value={payload.drinking}
-                    onChange={(e) => update("drinking", e.target.value as InitialProfile["drinking"])}
+                    value={payload.drinking ?? ""}
+                    onChange={(e) => update("drinking", (e.target.value || null) as InitialProfile["drinking"])}
                   >
                     {HABITS.map((h) => (
                       <option key={h} value={h}>
@@ -1240,7 +1313,22 @@ export function OnboardingWizard({
                 hint={t.onboarding.helpInterests}
                 error={errors.interests}
               >
-                <div className="space-y-2">
+                <div className="space-y-3">
+                  <div className="flex flex-wrap gap-2">
+                    {["Travel","Music","Movies","Reading","Cooking","Fitness","Photography","Art & Design","Cricket","Football","Badminton","Dance","Gardening","Technology","Pets","Foodie","Fashion","Spirituality","Volunteering","Yoga","Writing","Trekking"].map((opt) => {
+                      const active = payload.interests.includes(opt);
+                      return (
+                        <button
+                          key={opt}
+                          type="button"
+                          onClick={() => update("interests", active ? payload.interests.filter((x)=>x!==opt) : [...payload.interests, opt].slice(0,20))}
+                          className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${active ? "border-ink bg-ink text-shankha" : "border-line bg-white text-ink hover:border-ink/40"}`}
+                        >
+                          {opt}
+                        </button>
+                      );
+                    })}
+                  </div>
                   <div className="flex gap-2">
                     <Input
                       id="interestInput"
@@ -1414,6 +1502,40 @@ export function OnboardingWizard({
                   </p>
                 ) : null}
               </div>
+            </Card>
+          </div>
+        ) : null}
+
+        {step === "photos" ? (
+          <div className="space-y-5">
+            <div>
+              <p className="step-eyebrow">{isBn ? "ধাপ" : "Step"} 4</p>
+              <h1 className="font-display text-2xl font-bold text-ink">{isBn ? "আপনার ছবি যোগ করুন" : "Add your photos"}</h1>
+              <p className="mt-1 text-sm text-muted">{isBn ? "স্পষ্ট মুখের ছবি প্রোফাইলকে বিশ্বাসযোগ্য করে তোলে। পরে পার্টনার পছন্দ সেট করবেন।" : "Clear face photos build trust. You’ll set partner preferences next."}</p>
+            </div>
+            <Card className="space-y-4 p-5">
+              <div className="flex items-start gap-3">
+                <div className="flex size-12 items-center justify-center rounded-2xl bg-mustard/30 text-ink"><Sparkles className="size-5" /></div>
+                <div>
+                  <p className="font-semibold text-ink">{isBn ? "কমপক্ষে ১টি ছবি দিন (সর্বোচ্চ ৫)" : "Add at least 1 photo (max 5)"}</p>
+                  <p className="mt-1 text-sm text-muted">{isBn ? "সামনের মুখ, ভালো আলো, সাম্প্রতিক ছবি ব্যবহার করুন। এটি ডেটিং অ্যাপের মতো সহজ - পরে আরও ছবি যোগ করতে পারবেন।" : "Use a recent, well-lit front-facing photo. You can add more later, like any modern dating app."}</p>
+                </div>
+              </div>
+              {profileId ? (
+                <a href="/profile/photos" target="_blank" rel="noreferrer" className={buttonVariants({ variant: "primary" })}>
+                  {isBn ? "ছবি আপলোড / ম্যানেজ করুন" : "Upload / manage photos"}
+                </a>
+              ) : (
+                <div className="rounded-2xl border border-line bg-paper/60 p-4 text-sm text-muted">
+                  {isBn ? "প্রোফাইল ড্রাফট সেভ হলে ছবি আপলোড করতে পারবেন। এখন ‘Save draft’ করে তারপর ছবি যোগ করুন, অথবা পরে প্রোফাইল থেকে যোগ করুন।" : "You can upload photos once your draft profile is saved. Save draft now, then add photos, or add them later from your profile."}
+                  <div className="mt-3">
+                    <button type="button" onClick={() => handleSave("draft")} className={buttonVariants({ variant: "outline", size: "sm" })}>
+                      {isBn ? "ড্রাফট সেভ করুন" : "Save draft"}
+                    </button>
+                  </div>
+                </div>
+              )}
+              <p className="text-xs text-muted">{isBn ? "টিপ: প্রথম ছবি আপনার প্রধান ছবি হবে।" : "Tip: Your first photo becomes your main photo."}</p>
             </Card>
           </div>
         ) : null}

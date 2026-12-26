@@ -237,6 +237,7 @@ export const profiles = pgTable(
     fatherOccupation: text("father_occupation"),
     motherOccupation: text("mother_occupation"),
     siblings: text("siblings"),
+    familyMembersCount: integer("family_members_count"),
     familyLocation: text("family_location"),
     diet: text("diet").$type<Diet>(),
     smoking: text("smoking").$type<Habit>(),

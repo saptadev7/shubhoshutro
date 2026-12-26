@@ -1,4 +1,4 @@
-import { z } from "zod";
+﻿import { z } from "zod";
 import {
   DIETS,
   EDUCATION_LEVELS,
@@ -114,6 +114,7 @@ export const profilePayloadSchema = z.object({
   incomeRange: optionalEnum(INCOME_RANGES),
   familyType: optionalEnum(FAMILY_TYPES),
   familyIntro: z.string().max(2000).nullish().transform((value) => (value ?? "").trim()),
+  familyMembersCount: optionalInt(1, 20),
   fatherOccupation: optionalText(120),
   motherOccupation: optionalText(120),
   siblings: optionalText(160),
@@ -158,8 +159,9 @@ export type ReviewValidation = {
  * Server-side gate for submitting a profile for moderation.
  *
  * Almost every profile field is mandatory. The only deliberately optional fields are
- * sensitive or low-signal extras: caste, income range, work location, horoscope/birth
- * details, and the free-text lifestyle / religious notes.
+ * sensitive or low-signal extras: caste, work location, horoscope/birth
+ * details, and the free-text lifestyle / religious notes. Employer/organisation is optional;
+ * annual income is required.
  */
 export function validateProfileForReview(data: ProfileData): ReviewValidation {
   const fields: string[] = [];
@@ -181,15 +183,15 @@ export function validateProfileForReview(data: ProfileData): ReviewValidation {
   if (!data.qualification) fields.push("qualification");
   if (!data.institution) fields.push("institution");
   if (!data.occupation) fields.push("occupation");
-  if (!data.employer) fields.push("employer");
   if (!data.employmentType) fields.push("employmentType");
+  if (!data.incomeRange) fields.push("incomeRange");
   if (!data.familyType) fields.push("familyType");
   if (data.familyIntro.length < 20) fields.push("familyIntro");
-  if (!data.fatherOccupation) fields.push("fatherOccupation");
-  if (!data.motherOccupation) fields.push("motherOccupation");
+  // father/mother occupation optional
   if (!data.siblings) fields.push("siblings");
   if (!data.diet) fields.push("diet");
   if (!data.smoking) fields.push("smoking");
+  if (!data.drinking || data.drinking === "prefer_not_to_say") fields.push("drinking");
   if (data.interests.length === 0) fields.push("interests");
   if (data.preferences.minAge > data.preferences.maxAge) fields.push("preferences");
   if (!data.preferences.maritalStatuses.length) fields.push("preferences");
@@ -267,3 +269,5 @@ export function isVisibility(value: unknown): value is (typeof PROFILE_VISIBILIT
 export function isPhotoVisibility(value: unknown): value is (typeof PHOTO_VISIBILITIES)[number] {
   return isOneOf(value, PHOTO_VISIBILITIES);
 }
+
+
