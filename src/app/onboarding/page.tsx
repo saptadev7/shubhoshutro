@@ -119,6 +119,8 @@ export default async function OnboardingPage({
       isResume={Boolean(viewer)}
       rejectionReason={viewer?.profile.rejectionReason ?? null}
       afterSaveHref="/home"
+      phone={user.phone}
+      phoneVerified={Boolean(user.phoneVerifiedAt)}
     />
   );
 }

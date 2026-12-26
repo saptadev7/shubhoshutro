@@ -63,7 +63,9 @@ export function buildBiodataModel(input: {
   const age = calculateAge(p.dateOfBirth);
   const height = formatHeight(p.heightCm);
   const currentLocality = p.currentLocalityId ? locLabel(p.currentLocalityId) : "";
-  const settlementAreas = p.settlementAreaIds.map(locLabel).filter(Boolean);
+  const settlementAreas = p.settlementAreaIds.includes("__anywhere_greater_kolkata__")
+    ? [locale === "bn" ? "বৃহত্তর কলকাতার যেকোনো এলাকা" : "Anywhere in Greater Kolkata"]
+    : p.settlementAreaIds.map(locLabel).filter(Boolean);
   const preferredAreas = prefs.preferredAreaIds.map(locLabel).filter(Boolean);
   const settlementIntent = SETTLEMENT_INTENTIONS[p.settlementIntention] ?? SETTLEMENT_INTENTIONS.yes_definitely;
 

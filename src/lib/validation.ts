@@ -191,7 +191,7 @@ export function validateProfileForReview(data: ProfileData): ReviewValidation {
   if (!data.siblings) fields.push("siblings");
   if (!data.diet) fields.push("diet");
   if (!data.smoking) fields.push("smoking");
-  if (!data.drinking || data.drinking === "prefer_not_to_say") fields.push("drinking");
+  if (!data.drinking) fields.push("drinking");
   if (data.interests.length === 0) fields.push("interests");
   if (data.preferences.minAge > data.preferences.maxAge) fields.push("preferences");
   if (!data.preferences.maritalStatuses.length) fields.push("preferences");
