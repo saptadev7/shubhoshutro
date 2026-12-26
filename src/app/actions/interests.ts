@@ -16,7 +16,12 @@ import {
   shortlists,
 } from "@/db/schema";
 import { getSessionUser } from "@/lib/auth";
-import { getProfileAccess, getViewer } from "@/lib/data/access";
+import {
+  canPartyDiscoverProfile,
+  getCompletedViewer,
+  getProfileAccess,
+  viewerDiscoveryParty,
+} from "@/lib/data/access";
 import { notify } from "@/lib/data/notify";
 import { actionError, actionSuccess, type ActionState } from "@/lib/action-state";
 import { INTEREST_NOTE_MAX } from "@/lib/domain/constants";
@@ -95,7 +100,7 @@ export async function sendInterestAction(
   targetProfileId: string,
   rawNote: string,
 ): Promise<ActionState> {
-  const viewer = await getViewer();
+  const viewer = await getCompletedViewer();
   if (!viewer) return actionError("unauthorized");
   if (viewer.profile.status !== "approved") return actionError("profile_not_approved");
   if (viewer.profile.visibility === "hidden") return actionError("profile_hidden");
@@ -115,6 +120,9 @@ export async function sendInterestAction(
   }
   if (target.gender === viewer.profile.gender) return actionError("not_found");
   if (await pairIsBlocked(viewer.profile.id, target.id)) return actionError("not_found");
+  if (!(await canPartyDiscoverProfile(viewerDiscoveryParty(viewer), target.id))) {
+    return actionError("not_found");
+  }
 
   const existingSame = await db
     .select()
@@ -185,7 +193,7 @@ export async function acceptInterestAction(
   _prevState: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  const viewer = await getViewer();
+  const viewer = await getCompletedViewer();
   if (!viewer) return actionError("unauthorized");
   if (viewer.profile.status !== "approved") return actionError("profile_not_approved");
   const interestId = formData.get("interestId");
@@ -205,6 +213,9 @@ export async function acceptInterestAction(
   const sender = senderRows[0];
   if (!sender || sender.status !== "approved") return actionError("not_found");
   if (await pairIsBlocked(viewer.profile.id, sender.id)) return actionError("not_found");
+  if (!(await canPartyDiscoverProfile(viewerDiscoveryParty(viewer), sender.id))) {
+    return actionError("not_found");
+  }
 
   const now = new Date();
 
@@ -268,7 +279,7 @@ export async function declineInterestAction(
   _prevState: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  const viewer = await getViewer();
+  const viewer = await getCompletedViewer();
   if (!viewer) return actionError("unauthorized");
   const interestId = formData.get("interestId");
   if (typeof interestId !== "string") return actionError("invalid");
@@ -309,7 +320,7 @@ export async function withdrawInterestAction(
   _prevState: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  const viewer = await getViewer();
+  const viewer = await getCompletedViewer();
   if (!viewer) return actionError("unauthorized");
   const interestId = formData.get("interestId");
   if (typeof interestId !== "string") return actionError("invalid");
@@ -339,8 +350,9 @@ export async function toggleShortlistAction(
   const asProfileId = formData.get("profileId");
   if (typeof targetProfileId !== "string") return actionError("invalid");
 
-  const viewer = await getViewer();
+  const viewer = await getCompletedViewer();
   let actingProfileId: string;
+  let actingParty: ReturnType<typeof viewerDiscoveryParty> | null = null;
 
   if (typeof asProfileId === "string" && asProfileId.length > 0) {
     const access = await getProfileAccess(user.id, asProfileId);
@@ -348,9 +360,16 @@ export async function toggleShortlistAction(
     if (!access.isOwner && !access.permissions.includes("shortlist")) return actionError("forbidden");
     if (!access.isOwner && access.profile.status === "suspended") return actionError("forbidden");
     actingProfileId = access.profile.id;
+    if (viewer) {
+      actingParty = {
+        audience: access.profile.discoveryAudience ?? "undecided",
+        verified: viewerDiscoveryParty(viewer).verified,
+      };
+    }
   } else {
     if (!viewer) return actionError("unauthorized");
     actingProfileId = viewer.profile.id;
+    actingParty = viewerDiscoveryParty(viewer);
   }
 
   if (actingProfileId === targetProfileId) return actionError("self");
@@ -378,6 +397,12 @@ export async function toggleShortlistAction(
       .where(and(eq(shortlists.profileId, actingProfileId), eq(shortlists.targetProfileId, targetProfileId)));
     shortlisted = false;
   } else {
+    if (
+      actingParty &&
+      !(await canPartyDiscoverProfile(actingParty, targetProfileId))
+    ) {
+      return actionError("not_found");
+    }
     await db
       .insert(shortlists)
       .values({ profileId: actingProfileId, targetProfileId })
@@ -397,7 +422,7 @@ export async function hideProfileAction(
   _prevState: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  const viewer = await getViewer();
+  const viewer = await getCompletedViewer();
   if (!viewer) return actionError("unauthorized");
   const targetProfileId = formData.get("targetProfileId");
   if (typeof targetProfileId !== "string" || targetProfileId === viewer.profile.id) {
@@ -417,7 +442,7 @@ export async function blockProfileAction(
   _prevState: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  const viewer = await getViewer();
+  const viewer = await getCompletedViewer();
   if (!viewer) return actionError("unauthorized");
   const targetProfileId = formData.get("targetProfileId");
   if (typeof targetProfileId !== "string" || targetProfileId === viewer.profile.id) {
@@ -441,7 +466,7 @@ export async function reportProfileAction(
   _prevState: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  const viewer = await getViewer();
+  const viewer = await getCompletedViewer();
   if (!viewer) return actionError("unauthorized");
 
   const parsed = reportSchema.safeParse({
@@ -493,7 +518,7 @@ export async function unblockProfileAction(
   _prevState: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  const viewer = await getViewer();
+  const viewer = await getCompletedViewer();
   if (!viewer) return actionError("unauthorized");
   const targetProfileId = formData.get("targetProfileId");
   if (typeof targetProfileId !== "string" || !targetProfileId) {
@@ -517,7 +542,7 @@ export async function unhideProfileAction(
   _prevState: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  const viewer = await getViewer();
+  const viewer = await getCompletedViewer();
   if (!viewer) return actionError("unauthorized");
   const targetProfileId = formData.get("targetProfileId");
   if (typeof targetProfileId !== "string" || !targetProfileId) {

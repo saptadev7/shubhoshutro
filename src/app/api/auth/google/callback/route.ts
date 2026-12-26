@@ -1,9 +1,10 @@
 ﻿import { NextResponse } from "next/server";
 import { and, eq, isNull } from "drizzle-orm";
 import { getDb } from "@/db";
-import { users } from "@/db/schema";
-import { createSession, hasProfile } from "@/lib/auth";
+import { profiles, users } from "@/db/schema";
+import { createSession } from "@/lib/auth";
 import { exchangeGoogleCode, verifyGoogleState } from "@/lib/google-auth";
+import { memberEntryPath } from "@/lib/onboarding";
 import { createAuthToken } from "@/lib/password-auth";
 
 export async function GET(request: Request) {
@@ -77,11 +78,22 @@ export async function GET(request: Request) {
   }
 
   await createSession(user.id, request.headers.get("user-agent"));
-  const profileExists = await hasProfile(user.id);
-  const destination = user.role === "admin" || user.role === "moderator"
-    ? "/admin"
-    : profileExists
-      ? (user.phoneVerifiedAt ? (verified.next.startsWith("/") ? verified.next : "/home") : "/onboarding?step=verify-mobile")
-      : "/onboarding";
+  const profileRows = await db
+    .select({ onboardingCompletedAt: profiles.onboardingCompletedAt })
+    .from(profiles)
+    .where(eq(profiles.userId, user.id))
+    .limit(1);
+  const memberProfile = profileRows[0];
+  const onboardingCompleted = Boolean(memberProfile?.onboardingCompletedAt);
+  const destination =
+    user.role === "admin" || user.role === "moderator"
+      ? "/admin"
+      : onboardingCompleted && user.phoneVerifiedAt && verified.next.startsWith("/")
+        ? verified.next
+        : memberEntryPath({
+            hasProfile: Boolean(memberProfile),
+            onboardingCompleted,
+            phoneVerified: Boolean(user.phoneVerifiedAt),
+          });
   return NextResponse.redirect(new URL(destination, url.origin));
 }

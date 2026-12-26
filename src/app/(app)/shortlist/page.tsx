@@ -9,7 +9,14 @@ import { EmptyState, PageHeader } from "@/components/app/profile-bits";
 import { ActionForm, ActionSubmit } from "@/components/ui/action-form";
 import { buttonVariants } from "@/components/ui/button";
 import { toggleShortlistAction } from "@/app/actions/interests";
-import { getAllLocations, getPhotoMapForProfiles, getViewer, locationLabel } from "@/lib/data/access";
+import {
+  filterDiscoverableProfileIds,
+  getAllLocations,
+  getPhotoMapForProfiles,
+  getViewer,
+  locationLabel,
+  viewerDiscoveryParty,
+} from "@/lib/data/access";
 import { calculateAge } from "@/lib/format";
 import { getI18n } from "@/lib/i18n";
 
@@ -39,7 +46,10 @@ export default async function ShortlistPage() {
     getAllLocations(),
   ]);
 
-  const visible = profileRows.filter((p) => p.status === "approved" && p.visibility !== "hidden");
+  const discoverable = await filterDiscoverableProfileIds(viewerDiscoveryParty(viewer), targetIds);
+  const visible = profileRows.filter(
+    (p) => p.status === "approved" && p.visibility !== "hidden" && discoverable.has(p.id),
+  );
   const photoMap = await getPhotoMapForProfiles(
     me,
     visible.map((p) => ({ id: p.id, photoVisibility: p.photoVisibility })),

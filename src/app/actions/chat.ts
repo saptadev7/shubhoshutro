@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { connections, conversations } from "@/db/schema";
-import { getViewer } from "@/lib/data/access";
+import { getCompletedViewer } from "@/lib/data/access";
 import { getConversationAccess } from "@/lib/data/chat";
 import { notify } from "@/lib/data/notify";
 import { actionError, actionSuccess, type ActionState } from "@/lib/action-state";
@@ -20,7 +20,7 @@ export async function unmatchAction(
   _prevState: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  const viewer = await getViewer();
+  const viewer = await getCompletedViewer();
   if (!viewer) return actionError("unauthorized");
   const conversationId = formData.get("conversationId");
   if (typeof conversationId !== "string") return actionError("invalid");
@@ -57,7 +57,7 @@ export async function toggleMuteAction(
   _prevState: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  const viewer = await getViewer();
+  const viewer = await getCompletedViewer();
   if (!viewer) return actionError("unauthorized");
   const conversationId = formData.get("conversationId");
   if (typeof conversationId !== "string") return actionError("invalid");

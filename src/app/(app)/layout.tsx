@@ -2,13 +2,13 @@ import { and, count, eq, inArray, isNull, ne, or } from "drizzle-orm";
 import { getDb } from "@/db";
 import { conversations, interests, messages, notifications, profilePhotos } from "@/db/schema";
 import { AppShell, type ShellViewer } from "@/components/app/app-shell";
-import { requireUser } from "@/lib/data/access";
-import { getViewer } from "@/lib/data/access";
+import { requireViewer } from "@/lib/data/access";
 import { calculateAge } from "@/lib/format";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  const user = await requireUser();
-  const viewer = await getViewer();
+  // Redirects incomplete profiles to /onboarding and unverified members to OTP.
+  const viewer = await requireViewer();
+  const user = viewer.user;
   const db = await getDb();
 
   let shellViewer: ShellViewer = null;
@@ -16,7 +16,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   let chatCount = 0;
   let notificationCount = 0;
 
-  if (viewer) {
+  {
     const [photoRows, interestRows, conversationRows, notificationRows] = await Promise.all([
       db
         .select({ id: profilePhotos.id })
@@ -70,12 +70,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       photoId: photoRows[0]?.id ?? null,
       status: viewer.profile.status,
     };
-  } else {
-    const notificationRows = await db
-      .select({ value: count() })
-      .from(notifications)
-      .where(and(eq(notifications.userId, user.id), isNull(notifications.readAt)));
-    notificationCount = notificationRows[0]?.value ?? 0;
   }
 
   return (

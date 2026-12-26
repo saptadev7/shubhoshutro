@@ -2,10 +2,11 @@ import { NextResponse } from "next/server";
 import { and, asc, count, eq, gt, isNull } from "drizzle-orm";
 import { getDb } from "@/db";
 import { conversations, messages } from "@/db/schema";
-import { getViewer } from "@/lib/data/access";
+import { getCompletedViewer } from "@/lib/data/access";
 import { getConversationAccess, type ChatMessageDto } from "@/lib/data/chat";
 import { notify } from "@/lib/data/notify";
 import { MESSAGE_MAX } from "@/lib/domain/constants";
+import { isIdentityVerified } from "@/lib/domain/verification";
 import { scanMessageSafety } from "@/lib/domain/safety";
 import { isValidIndianMobile, normalizedPhone } from "@/lib/format";
 
@@ -25,7 +26,7 @@ function toDto(row: typeof messages.$inferSelect): ChatMessageDto {
 
 export async function GET(request: Request, context: RouteContext) {
   const { id } = await context.params;
-  const viewer = await getViewer();
+  const viewer = await getCompletedViewer();
   if (!viewer) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
 
   const access = await getConversationAccess(id, viewer.profile.id);
@@ -62,7 +63,7 @@ export async function GET(request: Request, context: RouteContext) {
     .orderBy(asc(messages.createdAt))
     .limit(validAfter ? 100 : 200);
 
-  const canViewContacts = Boolean(viewer.user.aadhaarVerifiedAt);
+  const canViewContacts = isIdentityVerified(viewer.user);
   const dtoRows = rows.map((row) => {
     const dto = toDto(row);
     if (dto.kind === "contact" && !canViewContacts) {
@@ -79,7 +80,7 @@ export async function GET(request: Request, context: RouteContext) {
 
 export async function POST(request: Request, context: RouteContext) {
   const { id } = await context.params;
-  const viewer = await getViewer();
+  const viewer = await getCompletedViewer();
   if (!viewer) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
 
   const access = await getConversationAccess(id, viewer.profile.id);
@@ -112,7 +113,7 @@ export async function POST(request: Request, context: RouteContext) {
   let flagReason: string | null = null;
 
   if (kind === "contact") {
-    if (!viewer.user.aadhaarVerifiedAt) {
+    if (!isIdentityVerified(viewer.user)) {
       return NextResponse.json({ error: "aadhaar_required" }, { status: 403 });
     }
     const existing = await db

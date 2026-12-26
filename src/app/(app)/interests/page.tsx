@@ -23,7 +23,15 @@ import {
   declineInterestAction,
   withdrawInterestAction,
 } from "@/app/actions/interests";
-import { getAllLocations, getPhotoMapForProfiles, getViewer, locationLabel, type LocationSummary } from "@/lib/data/access";
+import {
+  filterDiscoverableProfileIds,
+  getAllLocations,
+  getPhotoMapForProfiles,
+  getViewer,
+  locationLabel,
+  viewerDiscoveryParty,
+  type LocationSummary,
+} from "@/lib/data/access";
 import type { ProfileRow } from "@/lib/data/access";
 import { calculateAge, formatRelativeTime } from "@/lib/format";
 import { getI18n } from "@/lib/i18n";
@@ -115,10 +123,13 @@ export default async function InterestsPage({
   };
 
   // Permission for contact visibility: received pending can be viewed if approved; if sender's profile is no longer approved hide content
+  // Two-way audience rule: an explicit visibility preference on either side hides the member from interests too.
+  const discoverable = await filterDiscoverableProfileIds(viewerDiscoveryParty(viewer), ids);
   const visibleProfile = (id: string) => {
     const p = profileMap.get(id);
     if (!p) return null;
     if (p.status !== "approved" || p.visibility === "hidden") return null;
+    if (!discoverable.has(id)) return null;
     return p;
   };
 
@@ -369,7 +380,7 @@ export default async function InterestsPage({
           <div className="space-y-3">
             {connectionRows.map((conn) => {
               const otherId = conn.profileAId === me ? conn.profileBId : conn.profileAId;
-              const other = profileMap.get(otherId);
+              const other = discoverable.has(otherId) ? profileMap.get(otherId) : undefined;
               if (!other) return null;
               const convId = convByConnection.get(conn.id);
               return (

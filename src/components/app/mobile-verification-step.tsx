@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/form";
 import { useI18n } from "@/lib/i18n/client";
-import { requestPhoneLinkOtpAction, verifyPhoneLinkOtpAction } from "@/app/actions/auth";
+import { requestPhoneLinkOtpAction, verifyPhoneLinkOtpAction, logoutAction } from "@/app/actions/auth";
 
 export function MobileVerificationStep({ initialPhone }: { initialPhone?: string | null }) {
   const { locale } = useI18n();
@@ -127,9 +127,19 @@ export function MobileVerificationStep({ initialPhone }: { initialPhone?: string
         </div>
       )}
 
-      <p className="mt-8 text-center text-xs text-muted">
-        {t("আপনি যাচাই না করা পর্যন্ত সদস্য প্ল্যাটফর্ম ব্যবহার করতে পারবেন না।", "You cannot access the member platform until verification is complete.")}
-      </p>
+      <div className="mt-8 space-y-3 text-center text-xs text-muted">
+        <p>
+          {t(
+            "আপনি যাচাই না করা পর্যন্ত সদস্য প্ল্যাটফর্ম ব্যবহার করতে পারবেন না। অ্যাকাউন্ট বদলাতে চাইলে লগ আউট করুন।",
+            "You cannot access the member platform until verification is complete. Sign out if you want to switch accounts."
+          )}
+        </p>
+        <form action={logoutAction}>
+          <button type="submit" className="font-medium text-ink underline underline-offset-2">
+            {t("লগ আউট", "Sign out")}
+          </button>
+        </form>
+      </div>
     </div>
   );
 }

@@ -154,7 +154,13 @@ export type ReviewValidation = {
   fields: string[];
 };
 
-/** Server-side gate for submitting a profile for moderation. */
+/**
+ * Server-side gate for submitting a profile for moderation.
+ *
+ * Almost every profile field is mandatory. The only deliberately optional fields are
+ * sensitive or low-signal extras: caste, income range, work location, horoscope/birth
+ * details, and the free-text lifestyle / religious notes.
+ */
 export function validateProfileForReview(data: ProfileData): ReviewValidation {
   const fields: string[] = [];
   if (!isValidDateOfBirth(data.dateOfBirth)) {
@@ -170,14 +176,25 @@ export function validateProfileForReview(data: ProfileData): ReviewValidation {
   if (data.about.length < 40) fields.push("about");
   if (data.settlementIntention !== "yes_definitely") fields.push("settlementIntention");
   if (!data.currentCity && !data.currentLocalityId) fields.push("currentCity");
+  if (!data.hometownCity) fields.push("hometownCity");
+  if (data.settlementAreaIds.length === 0) fields.push("settlementAreaIds");
   if (!data.qualification) fields.push("qualification");
+  if (!data.institution) fields.push("institution");
   if (!data.occupation) fields.push("occupation");
+  if (!data.employer) fields.push("employer");
+  if (!data.employmentType) fields.push("employmentType");
   if (!data.familyType) fields.push("familyType");
   if (data.familyIntro.length < 20) fields.push("familyIntro");
+  if (!data.fatherOccupation) fields.push("fatherOccupation");
+  if (!data.motherOccupation) fields.push("motherOccupation");
+  if (!data.siblings) fields.push("siblings");
   if (!data.diet) fields.push("diet");
+  if (!data.smoking) fields.push("smoking");
   if (data.interests.length === 0) fields.push("interests");
   if (data.preferences.minAge > data.preferences.maxAge) fields.push("preferences");
   if (!data.preferences.maritalStatuses.length) fields.push("preferences");
+  if (!data.preferences.educationLevels.length) fields.push("preferences");
+  if (!data.preferences.dietPreferences.length) fields.push("preferences");
   return { valid: fields.length === 0, fields };
 }
 

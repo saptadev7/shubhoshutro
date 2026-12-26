@@ -1,18 +1,31 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowRight, Bell, CheckCircle2, Compass, Inbox, MapPin, Search, Settings2, ShieldCheck, Sparkles } from "lucide-react";
-import { and, count, desc, eq, gte, inArray, ne } from "drizzle-orm";
+import { and, count, desc, eq, inArray, ne } from "drizzle-orm";
 import { getDb } from "@/db";
-import { interests, profilePhotos, profiles } from "@/db/schema";
+import { interests, profilePhotos } from "@/db/schema";
 import { LockedProfileCard, ProfileCard } from "@/components/app/profile-card";
 import { NoticeCard, PageHeader } from "@/components/app/profile-bits";
+import { VerificationReminder } from "@/components/app/verification-reminder";
 import { ActionForm, ActionSubmit } from "@/components/ui/action-form";
 import { buttonVariants } from "@/components/ui/button";
 import { confirmSettlementAction } from "@/app/actions/profile";
-import { getAllLocations, getCandidatePool, getViewer, locationLabel, toMatchProfile } from "@/lib/data/access";
+import { getAadhaarConfigStatus } from "@/lib/aadhaar";
+import {
+  getAllLocations,
+  getCandidatePool,
+  getViewer,
+  locationLabel,
+  toMatchProfile,
+  viewerDiscoveryParty,
+} from "@/lib/data/access";
 import { MAX_PHOTOS_PER_PROFILE } from "@/lib/domain/constants";
 import { computeCompatibility, passesVisibilityFilters } from "@/lib/domain/matching";
 import type { MatchReason } from "@/lib/domain/matching";
+import {
+  getVerificationHomeState,
+  normalizeIdentityStatus,
+} from "@/lib/domain/verification";
 import { calculateAge, daysAgo, formatDate, formatHeight, isOlderThanDays } from "@/lib/format";
 import { getI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -32,6 +45,7 @@ export default async function HomePage() {
     profileId: profile.id,
     gender: profile.gender,
     match: viewerMatch,
+    party: viewerDiscoveryParty(viewer),
   });
 
   const scored = pool
@@ -57,15 +71,11 @@ export default async function HomePage() {
   const activeLocRows = await getAllLocations();
   const locMap = new Map(activeLocRows.map((row) => [row.id, row]));
 
-  const [receivedRows, thisWeekCount, ownPhotoRows] = await Promise.all([
+  const [receivedRows, ownPhotoRows] = await Promise.all([
     db
       .select({ value: count() })
       .from(interests)
       .where(and(eq(interests.receiverProfileId, profile.id), eq(interests.status, "pending"))),
-    db
-      .select({ value: count() })
-      .from(profiles)
-      .where(and(eq(profiles.status, "approved"), gte(profiles.createdAt, daysAgo(7)))),
     db
       .select({ value: count() })
       .from(profilePhotos)
@@ -73,8 +83,21 @@ export default async function HomePage() {
   ]);
 
   const receivedCount = receivedRows[0]?.value ?? 0;
-  const newCount = thisWeekCount[0]?.value ?? 0;
+  // Count only members this viewer can actually see under the two-way audience rule.
+  const newCount = pool.filter(
+    (candidate) => candidate.profile.createdAt.getTime() >= daysAgo(7).getTime(),
+  ).length;
   const ownPhotoCount = ownPhotoRows[0]?.value ?? 0;
+
+  // Optional identity verification: only shown when the feature is enabled.
+  const aadhaarConfig = getAadhaarConfigStatus();
+  const identityStatus = normalizeIdentityStatus(viewer.user);
+  const verificationHomeState = getVerificationHomeState({
+    featureEnabled: aadhaarConfig.enabled,
+    status: identityStatus,
+    audience: profile.discoveryAudience,
+    reminderDismissedAt: profile.verificationReminderDismissedAt ?? null,
+  });
 
   const reasonLabel = (reason: MatchReason): string => {
     const map: Record<MatchReason, string> = {
@@ -178,6 +201,8 @@ export default async function HomePage() {
           </>
         }
       />
+
+      {verificationHomeState !== "none" ? <VerificationReminder state={verificationHomeState} /> : null}
 
       {profile.status === "pending" ? (
         <NoticeCard
@@ -381,30 +406,6 @@ export default async function HomePage() {
           </div>
         </section>
       ) : null}
-
-      <section className="mt-12 rounded-3xl border border-ink bg-ink p-6 text-shankha sm:flex sm:items-center sm:justify-between sm:gap-6 sm:p-8">
-        <div>
-          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-mustard">{t.home.quickPrivacy}</p>
-          <h2 className="mt-2 font-editorial text-xl font-bold leading-snug text-shankha sm:text-2xl">
-            {isBn ? "আপনার পছন্দ, আপনার নিয়ন্ত্রণ।" : "Your preferences, your control."}
-          </h2>
-          <p className="mt-1.5 max-w-lg text-sm leading-relaxed text-shankha/65">
-            {isBn
-              ? "কে আপনাকে খুঁজে পাবে, কে ছবি দেখবে এবং কখন প্রোফাইল বিরতি দেবেন — সবটাই আপনার হাতে।"
-              : "Who can find you, who sees your photos and when you take a break — all under your control."}
-          </p>
-        </div>
-        <div className="mt-5 flex flex-wrap gap-2 sm:mt-0 sm:shrink-0">
-          <Link href="/settings/privacy" className={buttonVariants({ variant: "inverse", size: "sm" })}>
-            <ShieldCheck aria-hidden />
-            {t.nav.privacy}
-          </Link>
-          <Link href="/profile/preferences" className={buttonVariants({ variant: "outline", size: "sm", className: "border-shankha/25 text-shankha hover:border-mustard hover:bg-shankha/10" })}>
-            <Settings2 aria-hidden />
-            {t.nav.preferences}
-          </Link>
-        </div>
-      </section>
     </div>
   );
 }

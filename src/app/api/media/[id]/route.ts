@@ -8,10 +8,17 @@ import {
   profilePhotos,
   profilePreferences,
   profiles,
+  users,
 } from "@/db/schema";
 import { getSessionUser } from "@/lib/auth";
-import { defaultPreferences, isActiveConnection, toMatchProfile } from "@/lib/data/access";
+import {
+  defaultPreferences,
+  isActiveConnection,
+  toDiscoveryParty,
+  toMatchProfile,
+} from "@/lib/data/access";
 import { passesVisibilityFilters } from "@/lib/domain/matching";
+import { canDiscover, isIdentityVerified } from "@/lib/domain/verification";
 import { getObjectBytes } from "@/lib/media-storage";
 
 type RouteContext = { params: Promise<{ id: string }> };
@@ -23,9 +30,16 @@ export async function GET(_request: Request, context: RouteContext) {
 
   const db = await getDb();
   const rows = await db
-    .select({ photo: profilePhotos, profile: profiles, media: mediaObjects })
+    .select({
+      photo: profilePhotos,
+      profile: profiles,
+      media: mediaObjects,
+      targetIdentityStatus: users.identityVerificationStatus,
+      targetAadhaarVerifiedAt: users.aadhaarVerifiedAt,
+    })
     .from(profilePhotos)
     .innerJoin(profiles, eq(profiles.id, profilePhotos.profileId))
+    .innerJoin(users, eq(users.id, profiles.userId))
     .innerJoin(mediaObjects, eq(mediaObjects.id, profilePhotos.mediaId))
     .where(eq(profilePhotos.id, id))
     .limit(1);
@@ -49,6 +63,22 @@ export async function GET(_request: Request, context: RouteContext) {
       .where(eq(profiles.userId, user.id))
       .limit(1);
     const own = ownRows[0];
+
+    // Two-way audience rule: an explicit visibility preference on either side hides this photo.
+    const viewerParty = own
+      ? toDiscoveryParty(own, {
+          identityVerificationStatus: user.identityVerificationStatus,
+          aadhaarVerifiedAt: user.aadhaarVerifiedAt,
+        })
+      : null;
+    const targetParty = {
+      audience: row.profile.discoveryAudience ?? ("undecided" as const),
+      verified: isIdentityVerified({
+        identityVerificationStatus: row.targetIdentityStatus,
+        aadhaarVerifiedAt: row.targetAadhaarVerifiedAt,
+      }),
+    };
+    const audienceAllowed = Boolean(viewerParty && canDiscover(viewerParty, targetParty));
 
     const isBlocked = own
       ? (
@@ -92,7 +122,7 @@ export async function GET(_request: Request, context: RouteContext) {
       passesVisibility = passesVisibilityFilters(ownerMatch, viewerMatch);
     }
 
-    if (!isBlocked && passesVisibility) {
+    if (audienceAllowed && !isBlocked && passesVisibility) {
       if (row.profile.photoVisibility === "all") {
         allowed = true;
       } else if (row.profile.photoVisibility === "connections") {

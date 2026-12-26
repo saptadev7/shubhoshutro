@@ -17,12 +17,14 @@ import type {
   AvailabilityStatus,
   ConnectionStatus,
   Diet,
+  DiscoveryAudience,
   EducationLevel,
   EmploymentType,
   FamilyType,
   Gender,
   GeoJsonPolygon,
   Habit,
+  IdentityVerificationStatus,
   IncomeRange,
   InterestStatus,
   Locale,
@@ -67,7 +69,14 @@ export const users = pgTable(
     id: id(),
     phone: text("phone"),
     phoneVerifiedAt: timestamp("phone_verified_at", { withTimezone: true }),
+    /** Legacy verified timestamp kept for compatibility; source of truth is identityVerificationStatus. */
     aadhaarVerifiedAt: timestamp("aadhaar_verified_at", { withTimezone: true }),
+    identityVerificationStatus: text("identity_verification_status")
+      .$type<IdentityVerificationStatus>()
+      .default("not_started")
+      .notNull(),
+    identityVerificationConsentAt: timestamp("identity_verification_consent_at", { withTimezone: true }),
+    identityVerificationUpdatedAt: timestamp("identity_verification_updated_at", { withTimezone: true }),
     email: text("email"),
     emailVerifiedAt: timestamp("email_verified_at", { withTimezone: true }),
     passwordHash: text("password_hash"),
@@ -244,11 +253,20 @@ export const profiles = pgTable(
     horoscopeVisible: boolean("horoscope_visible").default(false).notNull(),
     photoVisibility: text("photo_visibility").$type<PhotoVisibility>().default("all").notNull(),
     visibility: text("visibility").$type<ProfileVisibility>().default("visible").notNull(),
+    /** Explicit audience choice; independent of verification status and never auto-restricted. */
+    discoveryAudience: text("discovery_audience")
+      .$type<DiscoveryAudience>()
+      .default("undecided")
+      .notNull(),
+    verificationReminderDismissedAt: timestamp("verification_reminder_dismissed_at", { withTimezone: true }),
+    verificationChoiceMadeAt: timestamp("verification_choice_made_at", { withTimezone: true }),
     availability: text("availability")
       .$type<AvailabilityStatus>()
       .default("actively_looking")
       .notNull(),
     status: text("status").$type<ProfileStatus>().default("draft").notNull(),
+    /** Set when the member completes the final onboarding submission. Null while onboarding is still in progress. */
+    onboardingCompletedAt: timestamp("onboarding_completed_at", { withTimezone: true }),
     completeness: integer("completeness").default(0).notNull(),
     lastSettlementConfirmedAt: timestamp("last_settlement_confirmed_at", { withTimezone: true }),
     approvedAt: timestamp("approved_at", { withTimezone: true }),

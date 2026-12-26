@@ -13,7 +13,7 @@ import {
   verifications,
 } from "@/db/schema";
 import { getSessionUser } from "@/lib/auth";
-import { getAllLocations, getProfileAccess, getViewer, type ProfileRow } from "@/lib/data/access";
+import { getAllLocations, getCompletedViewer, getProfileAccess, type ProfileRow } from "@/lib/data/access";
 import {
   actionError,
   actionSuccess,
@@ -105,9 +105,6 @@ export async function saveProfileAction(
 
   const wantsSubmit = Boolean(options.submit && isOwner);
   if (wantsSubmit) {
-    if (!user.phoneVerifiedAt) {
-      return actionError("phone_verification_required");
-    }
     if (!isValidDateOfBirth(data.dateOfBirth)) {
       return actionError("incomplete", "dateOfBirth");
     }
@@ -193,6 +190,8 @@ export async function saveProfileAction(
   let status = existing?.status ?? "draft";
   let rejectionReason = existing?.rejectionReason ?? null;
   let approvedAt = existing?.approvedAt ?? null;
+  // Onboarding is complete only after a successful final submission.
+  const onboardingCompletedAt = existing?.onboardingCompletedAt ?? null;
 
   if (wantsSubmit) {
     status = "pending";
@@ -253,7 +252,7 @@ export async function saveProfileAction(
     gender: data.gender,
     heightCm: data.heightCm,
     maritalStatus: data.maritalStatus,
-    community: null,
+    community: data.community,
     caste: data.caste,
     about: data.about,
     livesInKolkata: inferredLivesInKolkata,
@@ -295,7 +294,7 @@ export async function saveProfileAction(
     fatherOccupation: data.fatherOccupation,
     motherOccupation: data.motherOccupation,
     siblings: data.siblings,
-    familyLocation: null,
+    familyLocation: data.familyLocation,
     diet: data.diet,
     smoking: data.smoking,
     drinking: data.drinking,
@@ -311,6 +310,7 @@ export async function saveProfileAction(
     horoscopeVisible: hasHoroscopeData ? data.horoscopeVisible : false,
     completeness,
     status,
+    onboardingCompletedAt: wantsSubmit ? (onboardingCompletedAt ?? now) : onboardingCompletedAt,
     rejectionReason,
     approvedAt,
     updatedAt: now,
@@ -385,7 +385,7 @@ export async function savePreferencesAction(
 ): Promise<ActionState> {
   const user = await getSessionUser();
   if (!user) return actionError("unauthorized");
-  const viewer = await getViewer();
+  const viewer = await getCompletedViewer();
   if (!viewer) return actionError("no_profile");
 
   const preferences = parsePreferencesFromForm(formData);
@@ -433,7 +433,7 @@ export async function updateVisibilityAction(
   _prevState: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  const viewer = await getViewer();
+  const viewer = await getCompletedViewer();
   if (!viewer) return actionError("unauthorized");
   const visibility = formData.get("visibility");
   if (visibility !== "visible" && visibility !== "restricted") return actionError("invalid");
@@ -457,7 +457,7 @@ export async function updatePhotoVisibilityAction(
   _prevState: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  const viewer = await getViewer();
+  const viewer = await getCompletedViewer();
   if (!viewer) return actionError("unauthorized");
   const value = formData.get("photoVisibility");
   if (!isOneOf(value, PHOTO_VISIBILITIES)) return actionError("invalid");
@@ -475,7 +475,7 @@ export async function togglePauseAction(
   _prevState: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  const viewer = await getViewer();
+  const viewer = await getCompletedViewer();
   if (!viewer) return actionError("unauthorized");
   const action = formData.get("action");
   const db = await getDb();
@@ -506,7 +506,7 @@ export async function updateAvailabilityAction(
   _prevState: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  const viewer = await getViewer();
+  const viewer = await getCompletedViewer();
   if (!viewer) return actionError("unauthorized");
   const value = formData.get("availability");
   if (!isOneOf(value, AVAILABILITY_STATUSES)) return actionError("invalid");
@@ -533,7 +533,7 @@ export async function confirmSettlementAction(
 ): Promise<ActionState> {
   void _prevState;
   void _formData;
-  const viewer = await getViewer();
+  const viewer = await getCompletedViewer();
   if (!viewer) return actionError("unauthorized");
   const db = await getDb();
   await db
@@ -549,7 +549,7 @@ export async function removePhotoAction(
   _prevState: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  const viewer = await getViewer();
+  const viewer = await getCompletedViewer();
   if (!viewer) return actionError("unauthorized");
   const photoId = formData.get("photoId");
   if (typeof photoId !== "string") return actionError("invalid");
@@ -600,7 +600,7 @@ export async function makePrimaryPhotoAction(
   _prevState: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  const viewer = await getViewer();
+  const viewer = await getCompletedViewer();
   if (!viewer) return actionError("unauthorized");
   const photoId = formData.get("photoId");
   if (typeof photoId !== "string") return actionError("invalid");
@@ -637,7 +637,7 @@ export async function submitVerificationAction(
   _prevState: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  const viewer = await getViewer();
+  const viewer = await getCompletedViewer();
   if (!viewer) return actionError("unauthorized");
   const type = formData.get("type");
   const method = String(formData.get("method") ?? "").trim().slice(0, 100);

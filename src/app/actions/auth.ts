@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { and, eq, isNull } from "drizzle-orm";
 import { getDb } from "@/db";
-import { users } from "@/db/schema";
+import { profiles, users } from "@/db/schema";
 import {
   createSession,
   destroySession,
@@ -19,6 +19,7 @@ import {
 } from "@/lib/auth";
 import { isValidIndianMobile, normalizedPhone } from "@/lib/format";
 import { checkOtpIpRateLimit, verifyTurnstileToken } from "@/lib/abuse";
+import { memberEntryPath } from "@/lib/onboarding";
 import {
   createAuthToken,
   consumeAuthToken,
@@ -163,10 +164,17 @@ async function postAuthRedirect(userId: string, role: string): Promise<string> {
   const rows = await db.select().from(users).where(eq(users.id, userId)).limit(1);
   const user = rows[0];
   if (!user) return "/login";
-  const profileExists = await hasProfile(userId);
-  if (!profileExists) return "/onboarding";
-  if (!user.phoneVerifiedAt) return "/onboarding?step=verify-mobile";
-  return "/home";
+  const profileRows = await db
+    .select({ onboardingCompletedAt: profiles.onboardingCompletedAt })
+    .from(profiles)
+    .where(eq(profiles.userId, userId))
+    .limit(1);
+  const profile = profileRows[0];
+  return memberEntryPath({
+    hasProfile: Boolean(profile),
+    onboardingCompleted: Boolean(profile?.onboardingCompletedAt),
+    phoneVerified: Boolean(user.phoneVerifiedAt),
+  });
 }
 
 export async function registerWithPasswordAction(input: {

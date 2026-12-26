@@ -393,6 +393,9 @@ export function OnboardingWizard({
       if (payload.displayName.trim().length < 2) {
         nextErrors.displayName = t.onboarding.missingDisplayName;
       }
+      if (payload.fullName.trim().length < 2) {
+        nextErrors.fullName = isBn ? "সম্পূর্ণ নাম লিখুন।" : "Please enter your full name.";
+      }
       if (!payload.dateOfBirth || ageTooYoung || (dobAge !== null && dobAge > 80)) {
         nextErrors.dateOfBirth =
           payload.gender === "male"
@@ -415,10 +418,30 @@ export function OnboardingWizard({
           ? "অনুগ্রহ করে আপনার বর্তমান দেশ ও শহর বেছে নিন।"
           : "Please select your current country and city.";
       }
+      const hometownCity = adiBariSame ? payload.currentCity : payload.hometownCity;
+      if (!hometownCity) {
+        nextErrors.hometownCity = isBn
+          ? "আপনার আদি বাড়ির শহর বেছে নিন।"
+          : "Please select your hometown city.";
+      }
+      if (payload.settlementAreaIds.length === 0) {
+        nextErrors.settlementAreaIds = isBn
+          ? "অন্তত একটি পছন্দের এলাকা বেছে নিন।"
+          : "Select at least one preferred area in Greater Kolkata.";
+      }
     }
     if (key === "career") {
       if (!payload.qualification || !payload.occupation.trim()) {
         nextErrors.career = t.onboarding.missingBasics;
+      }
+      if (!payload.institution.trim()) {
+        nextErrors.institution = isBn ? "শিক্ষাপ্রতিষ্ঠানের নাম লিখুন।" : "Enter your institution name.";
+      }
+      if (!payload.employer.trim()) {
+        nextErrors.employer = isBn ? "কর্মস্থলের নাম লিখুন।" : "Enter your employer or workplace.";
+      }
+      if (!payload.employmentType) {
+        nextErrors.employmentType = isBn ? "কর্মের ধরন বেছে নিন।" : "Select your employment type.";
       }
     }
     if (key === "family") {
@@ -426,6 +449,14 @@ export function OnboardingWizard({
         nextErrors.family = isBn
           ? "পরিবারের ধরন, সংক্ষিপ্ত পরিচয় (অন্তত ২০ অক্ষর) ও খাদ্যাভ্যাস বেছে নিন।"
           : "Select family type, family introduction (20+ chars), and diet.";
+      }
+      if (!payload.fatherOccupation.trim() || !payload.motherOccupation.trim() || !payload.siblings.trim()) {
+        nextErrors.familyDetails = isBn
+          ? "বাবা-মায়ের পেশা ও ভাইবোনের তথ্য লিখুন।"
+          : "Fill in your parents' occupations and siblings details.";
+      }
+      if (!payload.smoking) {
+        nextErrors.smoking = isBn ? "ধূমপানের অভ্যাস বেছে নিন।" : "Select your smoking habit.";
       }
       if (payload.interests.length === 0) {
         nextErrors.interests = t.onboarding.chooseAtLeastOne;
@@ -438,6 +469,12 @@ export function OnboardingWizard({
       if (payload.preferences.maritalStatuses.length === 0) {
         nextErrors.preferences = t.onboarding.chooseAtLeastOne;
       }
+      if (payload.preferences.educationLevels.length === 0) {
+        nextErrors.preferences = isBn ? "অন্তত একটি শিক্ষাগত যোগ্যতা বেছে নিন।" : "Select at least one education level.";
+      }
+      if (payload.preferences.dietPreferences.length === 0) {
+        nextErrors.preferences = isBn ? "অন্তত একটি খাদ্যাভ্যাস বেছে নিন।" : "Select at least one diet preference.";
+      }
     }
     setErrors(nextErrors);
     return Object.keys(nextErrors).length === 0;
@@ -446,8 +483,8 @@ export function OnboardingWizard({
   const toActionPayload = (): ProfilePayload => ({
     ...payload,
     caste: (payload.caste || null) as ProfilePayload["caste"],
-    community: null,
-    familyLocation: null,
+    community: payload.community || null,
+    familyLocation: payload.familyLocation || null,
     settlementIntention: kolkataGateChoice === "not_sure" ? "not_sure" : "yes_definitely",
     willingToSettleInKolkata: kolkataGateChoice !== "not_sure",
     settlementTimeline: "after_marriage",
@@ -481,6 +518,35 @@ export function OnboardingWizard({
     },
   });
 
+  const stepForField = (field: string): StepKey | null => {
+    if (field === "settlementIntention") return "gate_kolkata";
+    if (
+      ["displayName", "fullName", "dateOfBirth", "heightCm", "about"].includes(field)
+    ) {
+      return "basic";
+    }
+    if (["currentCity", "hometownCity", "settlementAreaIds"].includes(field)) return "location";
+    if (["qualification", "institution", "occupation", "employer", "employmentType"].includes(field)) {
+      return "career";
+    }
+    if (
+      [
+        "familyType",
+        "familyIntro",
+        "fatherOccupation",
+        "motherOccupation",
+        "siblings",
+        "diet",
+        "smoking",
+        "interests",
+      ].includes(field)
+    ) {
+      return "family";
+    }
+    if (field === "preferences") return "preferences";
+    return null;
+  };
+
   const handleSave = async (mode: "draft" | "submit") => {
     if (mode === "submit") {
       if (!consent && !embedded) {
@@ -502,20 +568,45 @@ export function OnboardingWizard({
     });
     setSaving(null);
     if (!result || !result.ok) {
-      if (result?.code === "phone_verification_required") {
-        toast.error(t.auth.otpTitle);
+      if (result?.code === "incomplete") {
+        const fields = (result.message ?? "").split(",").filter(Boolean);
+        const target = fields.map(stepForField).find((s): s is StepKey => Boolean(s && steps.includes(s)));
+        if (target) {
+          setStepIndex(steps.indexOf(target));
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+        toast.error(
+          isBn
+            ? "কিছু বাধ্যতামূলক তথ্য বাকি আছে। চিহ্নিত ঘরগুলো পূরণ করুন।"
+            : "Some required details are missing. Please complete the highlighted fields.",
+        );
       } else {
         toast.error(t.onboarding.saveFailed);
       }
       return;
     }
+
+    // Save draft: keep the member on the current step. Nothing is completed or redirected.
+    if (mode === "draft") {
+      toast.success(t.onboarding.draftSaved);
+      if (embedded && stepIndex === steps.length - 1) {
+        router.push(afterSaveHref);
+        router.refresh();
+      } else if (embedded) {
+        router.refresh();
+      }
+      return;
+    }
+
+    // Final submission finished onboarding; the caller now routes to mobile verification (or /home).
     try {
       window.sessionStorage.removeItem(storageKey);
     } catch {
       // ignore
     }
-    toast.success(mode === "draft" ? t.onboarding.draftSaved : t.common.saved);
+    toast.success(t.common.saved);
     router.push(afterSaveHref);
+    router.refresh();
   };
 
   const handleBack = () => {
@@ -526,9 +617,8 @@ export function OnboardingWizard({
     }
     if (embedded) {
       router.push(afterSaveHref);
-    } else {
-      router.push("/home");
     }
+    // On the first onboarding step there is nowhere safe to go back to.
   };
 
   const nextDisabled =
@@ -687,7 +777,7 @@ export function OnboardingWizard({
                   placeholder={isBn ? "যেমন: অনন্যা" : "e.g. Ananya"}
                 />
               </Field>
-              <Field label={t.fields.fullName} htmlFor="fullName">
+              <Field label={t.fields.fullName} htmlFor="fullName" required error={errors.fullName}>
                 <Input
                   id="fullName"
                   value={payload.fullName}
@@ -740,7 +830,7 @@ export function OnboardingWizard({
                   ))}
                 </Select>
               </Field>
-              <Field label={t.fields.caste} htmlFor="caste" hint={t.fields.casteHint}>
+              <Field label={t.fields.caste} htmlFor="caste" hint={t.fields.casteHint} optionalLabel={t.common.optional}>
                 <Select
                   id="caste"
                   value={payload.caste ?? ""}
@@ -874,16 +964,21 @@ export function OnboardingWizard({
                     }));
                   }}
                 />
+                {errors.hometownCity ? (
+                  <p className="mt-2 text-xs font-medium text-sindoor">{errors.hometownCity}</p>
+                ) : null}
               </div>
             </Card>
 
             <Card className="space-y-4">
               <div>
                 <h2 className="font-display text-lg font-bold text-ink">
-                  {t.fields.settlementAreas}{" "}
-                  <span className="text-xs font-normal text-muted">({t.common.optional})</span>
+                  {t.fields.settlementAreas} <span className="text-sindoor">*</span>
                 </h2>
                 <p className="mt-1 text-sm text-muted">{t.onboarding.helpSettlementAreas}</p>
+                {errors.settlementAreaIds ? (
+                  <p className="mt-2 text-xs font-medium text-sindoor">{errors.settlementAreaIds}</p>
+                ) : null}
               </div>
               <LocalityMultiPicker
                 locations={activeLocations}
@@ -928,7 +1023,7 @@ export function OnboardingWizard({
                   ))}
                 </Select>
               </Field>
-              <Field label={t.fields.institution} htmlFor="institution">
+              <Field label={t.fields.institution} htmlFor="institution" required error={errors.institution}>
                 <Input
                   id="institution"
                   value={payload.institution}
@@ -959,7 +1054,7 @@ export function OnboardingWizard({
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label={t.fields.employer} htmlFor="employer">
+              <Field label={t.fields.employer} htmlFor="employer" required error={errors.employer}>
                 <Input
                   id="employer"
                   value={payload.employer}
@@ -967,7 +1062,12 @@ export function OnboardingWizard({
                   maxLength={120}
                 />
               </Field>
-              <Field label={t.fields.employmentType} htmlFor="employmentType">
+              <Field
+                label={t.fields.employmentType}
+                htmlFor="employmentType"
+                required
+                error={errors.employmentType}
+              >
                 <Select
                   id="employmentType"
                   value={payload.employmentType ?? ""}
@@ -988,7 +1088,7 @@ export function OnboardingWizard({
               </Field>
             </div>
 
-            <Field label={t.fields.incomeRange} htmlFor="incomeRange">
+            <Field label={t.fields.incomeRange} htmlFor="incomeRange" optionalLabel={t.common.optional}>
               <Select
                 id="incomeRange"
                 value={payload.incomeRange ?? ""}
@@ -1052,7 +1152,7 @@ export function OnboardingWizard({
               </Field>
 
               <div className="grid gap-4 sm:grid-cols-3">
-                <Field label={t.fields.fatherOccupation} htmlFor="fatherOccupation">
+                <Field label={t.fields.fatherOccupation} htmlFor="fatherOccupation" required>
                   <Input
                     id="fatherOccupation"
                     value={payload.fatherOccupation}
@@ -1060,7 +1160,7 @@ export function OnboardingWizard({
                     maxLength={120}
                   />
                 </Field>
-                <Field label={t.fields.motherOccupation} htmlFor="motherOccupation">
+                <Field label={t.fields.motherOccupation} htmlFor="motherOccupation" required>
                   <Input
                     id="motherOccupation"
                     value={payload.motherOccupation}
@@ -1068,7 +1168,7 @@ export function OnboardingWizard({
                     maxLength={120}
                   />
                 </Field>
-                <Field label={t.fields.siblings} htmlFor="siblings">
+                <Field label={t.fields.siblings} htmlFor="siblings" required>
                   <Input
                     id="siblings"
                     value={payload.siblings}
@@ -1077,6 +1177,9 @@ export function OnboardingWizard({
                   />
                 </Field>
               </div>
+              {errors.familyDetails ? (
+                <p className="text-xs font-medium text-sindoor">{errors.familyDetails}</p>
+              ) : null}
             </Card>
 
             <Card className="space-y-5">
@@ -1099,7 +1202,7 @@ export function OnboardingWizard({
                     ))}
                   </Select>
                 </Field>
-                <Field label={t.fields.smoking} htmlFor="smoking">
+                <Field label={t.fields.smoking} htmlFor="smoking" required error={errors.smoking}>
                   <Select
                     id="smoking"
                     value={payload.smoking ?? ""}
@@ -1497,7 +1600,7 @@ export function OnboardingWizard({
               </div>
             </Field>
 
-            <Field label={t.fields.educationLevels}>
+            <Field label={t.fields.educationLevels} required>
               <div className="flex flex-wrap gap-2">
                 {EDUCATION_LEVELS.map((lvl) => {
                   const selected = payload.preferences.educationLevels.includes(lvl);
@@ -1527,7 +1630,7 @@ export function OnboardingWizard({
               </div>
             </Field>
 
-            <Field label={t.fields.dietPreferences}>
+            <Field label={t.fields.dietPreferences} required>
               <div className="flex flex-wrap gap-2">
                 {DIETS.map((diet) => {
                   const selected = payload.preferences.dietPreferences.includes(diet);

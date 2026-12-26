@@ -294,6 +294,8 @@ async function main() {
     await get("/profile/photos", { account: accounts.ananya });
     await get("/profile/verification", { account: accounts.ananya });
     await get("/profile/biodata", { account: accounts.ananya });
+    await get("/api/me/biodata", { account: accounts.ananya, contentType: "text/html" });
+    await get("/api/me/export", { account: accounts.ananya, contentType: "application/json" });
     await get("/profile/recently-viewed", { account: accounts.ananya });
     await get("/settings/privacy", { account: accounts.ananya });
     await get("/settings/blocked", { account: accounts.ananya });
@@ -348,8 +350,9 @@ async function main() {
     console.log("\nFamily manager (Saptarshi → Ananya)");
     await get(`/family/members/${ananyaProfile.id}/edit`, { account: accounts.saptarshi });
     await get(`/family/members/${ananyaProfile.id}/shortlist`, { account: accounts.saptarshi });
-    await get(`/family/members/${ananyaProfile.id}/edit`, { account: accounts.admin, expect: 404 });
-    await get(`/family/members/${ananyaProfile.id}/shortlist`, { account: accounts.admin, expect: 404 });
+    // Admin has no member profile, so the member-area onboarding guard redirects to /onboarding.
+    await get(`/family/members/${ananyaProfile.id}/edit`, { account: accounts.admin, expect: 307 });
+    await get(`/family/members/${ananyaProfile.id}/shortlist`, { account: accounts.admin, expect: 307 });
 
     // Admin pages
     console.log("\nAdmin");

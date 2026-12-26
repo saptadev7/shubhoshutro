@@ -55,8 +55,9 @@ import {
   toggleShortlistAction,
   withdrawInterestAction,
 } from "@/app/actions/interests";
-import { getAllLocations, getViewer, locationLabel, toMatchProfile } from "@/lib/data/access";
+import { getAllLocations, getViewer, locationLabel, toMatchProfile, viewerDiscoveryParty } from "@/lib/data/access";
 import { computeCompatibility, passesVisibilityFilters, type MatchReason } from "@/lib/domain/matching";
+import { canDiscover, isIdentityVerified } from "@/lib/domain/verification";
 import { calculateAge, formatDate, formatHeight } from "@/lib/format";
 import { getI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -80,6 +81,21 @@ export default async function ProfileDetailPage({
   const isOwn = target.userId === viewer.user.id;
   const isStaff = viewer.user.role === "admin" || viewer.user.role === "moderator";
 
+  const targetUserRows = await db
+    .select({
+      phoneVerifiedAt: users.phoneVerifiedAt,
+      identityVerificationStatus: users.identityVerificationStatus,
+      aadhaarVerifiedAt: users.aadhaarVerifiedAt,
+    })
+    .from(users)
+    .where(eq(users.id, target.userId))
+    .limit(1);
+  const targetUser = targetUserRows[0];
+  const targetIdentityVerified = isIdentityVerified({
+    identityVerificationStatus: targetUser?.identityVerificationStatus,
+    aadhaarVerifiedAt: targetUser?.aadhaarVerifiedAt,
+  });
+
   const unavailable = (
     <div className="mx-auto max-w-lg py-10">
       <EmptyState
@@ -97,6 +113,15 @@ export default async function ProfileDetailPage({
 
   if (!isOwn && !isStaff) {
     if (target.status !== "approved" || target.visibility === "hidden") return unavailable;
+    // Two-way audience rule: an explicit visibility preference on either side can hide this profile.
+    const audienceAllowed = canDiscover(
+      viewerDiscoveryParty(viewer),
+      {
+        audience: target.discoveryAudience ?? "undecided",
+        verified: targetIdentityVerified,
+      },
+    );
+    if (!audienceAllowed) return unavailable;
     const [blockRows, hiddenRows] = await Promise.all([
       db
         .select({ blockerProfileId: blocks.blockerProfileId })
@@ -117,10 +142,9 @@ export default async function ProfileDetailPage({
     if (blockRows.length > 0 || hiddenRows.length > 0) return unavailable;
   }
 
-  const [targetPrefsRows, allLocations, targetUserRows] = await Promise.all([
+  const [targetPrefsRows, allLocations] = await Promise.all([
     db.select().from(profilePreferences).where(eq(profilePreferences.profileId, target.id)).limit(1),
     getAllLocations(),
-    db.select({ phoneVerifiedAt: users.phoneVerifiedAt }).from(users).where(eq(users.id, target.userId)).limit(1),
   ]);
   const targetPrefs = targetPrefsRows[0];
   if (!targetPrefs) return unavailable;
@@ -454,9 +478,15 @@ export default async function ProfileDetailPage({
 
             <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-line pt-4 text-xs">
               <TrustPills
-                phoneVerified={Boolean(targetUserRows[0]?.phoneVerifiedAt)}
+                phoneVerified={Boolean(targetUser?.phoneVerifiedAt)}
                 photoReviewed={photoCountForTrust > 0}
               />
+              {targetIdentityVerified ? (
+                <Badge tone="moss" className="shrink-0">
+                  <BadgeCheck className="size-3.5" aria-hidden />
+                  {isBn ? "পরিচয় আধার-যাচাইকৃত" : "Identity verified (Aadhaar)"}
+                </Badge>
+              ) : null}
               <span className="ml-auto inline-flex items-center gap-1 text-muted">
                 <CalendarDays className="size-3.5" aria-hidden />
                 {t.profile.memberSince.replace("{date}", formatDate(target.createdAt, locale, { month: "short", year: "numeric" }))}

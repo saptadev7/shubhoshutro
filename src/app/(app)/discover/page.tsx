@@ -17,6 +17,7 @@ import {
   getViewer,
   locationLabel,
   toMatchProfile,
+  viewerDiscoveryParty,
 } from "@/lib/data/access";
 import { computeCompatibility, passesVisibilityFilters } from "@/lib/domain/matching";
 import {
@@ -87,6 +88,7 @@ export default async function SearchPage({
     profileId: profile.id,
     gender: profile.gender,
     match: viewerMatch,
+    party: viewerDiscoveryParty(viewer),
   });
 
   const needle = q.toLowerCase();

@@ -48,6 +48,24 @@ export type KolkataZone = (typeof KOLKATA_ZONES)[number];
 export const PROFILE_VISIBILITIES = ["visible", "restricted", "hidden"] as const;
 export type ProfileVisibility = (typeof PROFILE_VISIBILITIES)[number];
 
+/** Optional identity (Aadhaar) verification lifecycle. Never inferred from discovery audience. */
+export const IDENTITY_VERIFICATION_STATUSES = [
+  "not_started",
+  "pending",
+  "verified",
+  "failed",
+] as const;
+export type IdentityVerificationStatus = (typeof IDENTITY_VERIFICATION_STATUSES)[number];
+
+/**
+ * Explicit member choice about who can discover them.
+ * - undecided: no choice yet (members remain discoverable normally; never auto-restricted)
+ * - all_members: discoverable by everyone; can discover everyone
+ * - non_verified_only: only non-verified members can discover them, and they only discover non-verified members
+ */
+export const DISCOVERY_AUDIENCES = ["undecided", "all_members", "non_verified_only"] as const;
+export type DiscoveryAudience = (typeof DISCOVERY_AUDIENCES)[number];
+
 export const AVAILABILITY_STATUSES = [
   "actively_looking",
   "in_serious_discussions",

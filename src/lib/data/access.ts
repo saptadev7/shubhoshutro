@@ -15,8 +15,9 @@ import {
   users,
 } from "@/db/schema";
 import { getSessionUser, type SessionUser } from "@/lib/auth";
-import type { KolkataZone, ManagerPermission } from "@/lib/domain/constants";
+import type { DiscoveryAudience, IdentityVerificationStatus, KolkataZone, ManagerPermission } from "@/lib/domain/constants";
 import { computeCompatibility, type Compatibility, type MatchPreferences, type MatchProfile } from "@/lib/domain/matching";
+import { canDiscover, isIdentityVerified, type DiscoveryParty } from "@/lib/domain/verification";
 
 export type ProfileRow = typeof profiles.$inferSelect;
 export type PrefRow = typeof profilePreferences.$inferSelect;
@@ -90,16 +91,36 @@ export const getViewer = cache(async (): Promise<ViewerContext | null> => {
   };
 });
 
+export function hasCompletedOnboarding(
+  profile: Pick<ProfileRow, "onboardingCompletedAt"> | null | undefined,
+): boolean {
+  return Boolean(profile?.onboardingCompletedAt);
+}
+
+/** Returns the viewer only when onboarding is finished and the mobile number is verified. */
+export async function getCompletedViewer(): Promise<ViewerContext | null> {
+  const viewer = await getViewer();
+  if (!viewer) return null;
+  if (!hasCompletedOnboarding(viewer.profile)) return null;
+  if (!viewer.user.phoneVerifiedAt) return null;
+  return viewer;
+}
+
 export async function requireUser(): Promise<SessionUser> {
   const user = await getSessionUser();
   if (!user) redirect("/login");
   return user;
 }
 
+/**
+ * Gate for every post-onboarding member surface.
+ * - No profile or onboarding not finished -> /onboarding (never the OTP screen).
+ * - Onboarding finished but phone unverified -> /onboarding?step=verify-mobile.
+ */
 export async function requireViewer(): Promise<ViewerContext> {
   const user = await requireUser();
   const viewer = await getViewer();
-  if (!viewer) redirect("/onboarding");
+  if (!viewer || !hasCompletedOnboarding(viewer.profile)) redirect("/onboarding");
   if (!user.phoneVerifiedAt) redirect("/onboarding?step=verify-mobile");
   return viewer;
 }
@@ -247,10 +268,139 @@ export const getExcludedProfileIds = cache(async (profileId: string): Promise<Se
   return excluded;
 });
 
+/**
+ * Discovery identity of a member: explicit audience preference plus identity-verification state.
+ * Used everywhere the two-way audience rule is enforced.
+ */
+export function toDiscoveryParty(
+  profile: Pick<ProfileRow, "discoveryAudience">,
+  user: Pick<UserRow, "identityVerificationStatus" | "aadhaarVerifiedAt"> | Pick<SessionUser, "identityVerificationStatus" | "aadhaarVerifiedAt">,
+): DiscoveryParty {
+  return {
+    audience: (profile.discoveryAudience ?? "undecided") as DiscoveryAudience,
+    verified: isIdentityVerified({
+      identityVerificationStatus: user.identityVerificationStatus as IdentityVerificationStatus | undefined,
+      aadhaarVerifiedAt: user.aadhaarVerifiedAt,
+    }),
+  };
+}
+
+export function viewerDiscoveryParty(viewer: ViewerContext): DiscoveryParty {
+  return toDiscoveryParty(viewer.profile, viewer.user);
+}
+
+/** Loads another member's discovery identity for server-side audience checks. */
+export async function getDiscoverySubject(
+  profileId: string,
+): Promise<{ profile: ProfileRow; party: DiscoveryParty } | null> {
+  const db = await getDb();
+  const rows = await db
+    .select({
+      profile: profiles,
+      identityVerificationStatus: users.identityVerificationStatus,
+      aadhaarVerifiedAt: users.aadhaarVerifiedAt,
+    })
+    .from(profiles)
+    .innerJoin(users, eq(users.id, profiles.userId))
+    .where(eq(profiles.id, profileId))
+    .limit(1);
+  const row = rows[0];
+  if (!row) return null;
+  return {
+    profile: row.profile,
+    party: toDiscoveryParty(row.profile, {
+      identityVerificationStatus: row.identityVerificationStatus,
+      aadhaarVerifiedAt: row.aadhaarVerifiedAt,
+    }),
+  };
+}
+
+/**
+ * Batch audience filter for profile lists. Returns the ids the viewer's discovery party may see
+ * under the two-way rule. Owners/staff checks stay the caller's responsibility.
+ */
+export async function filterDiscoverableProfileIds(
+  viewerParty: DiscoveryParty,
+  profileIds: string[],
+): Promise<Set<string>> {
+  if (profileIds.length === 0) return new Set();
+  const db = await getDb();
+  const rows = await db
+    .select({
+      profile: profiles,
+      identityVerificationStatus: users.identityVerificationStatus,
+      aadhaarVerifiedAt: users.aadhaarVerifiedAt,
+    })
+    .from(profiles)
+    .innerJoin(users, eq(users.id, profiles.userId))
+    .where(inArray(profiles.id, profileIds));
+  const allowed = new Set<string>();
+  for (const row of rows) {
+    const party = toDiscoveryParty(row.profile, {
+      identityVerificationStatus: row.identityVerificationStatus,
+      aadhaarVerifiedAt: row.aadhaarVerifiedAt,
+    });
+    if (canDiscover(viewerParty, party)) allowed.add(row.profile.id);
+  }
+  return allowed;
+}
+
+/** True when the viewer's discovery party may open/contact the target profile under the two-way rule. */
+export async function canPartyDiscoverProfile(
+  viewerParty: DiscoveryParty,
+  targetProfileId: string,
+): Promise<boolean> {
+  const subject = await getDiscoverySubject(targetProfileId);
+  if (!subject) return false;
+  return canDiscover(viewerParty, subject.party);
+}
+
+/** Batch lookup of identity-verified flags keyed by profile id. */
+export async function getVerifiedProfileIds(profileIds: string[]): Promise<Set<string>> {
+  if (profileIds.length === 0) return new Set();
+  const db = await getDb();
+  const rows = await db
+    .select({
+      profileId: profiles.id,
+      identityVerificationStatus: users.identityVerificationStatus,
+      aadhaarVerifiedAt: users.aadhaarVerifiedAt,
+    })
+    .from(profiles)
+    .innerJoin(users, eq(users.id, profiles.userId))
+    .where(inArray(profiles.id, profileIds));
+  const verified = new Set<string>();
+  for (const row of rows) {
+    if (
+      isIdentityVerified({
+        identityVerificationStatus: row.identityVerificationStatus,
+        aadhaarVerifiedAt: row.aadhaarVerifiedAt,
+      })
+    ) {
+      verified.add(row.profileId);
+    }
+  }
+  return verified;
+}
+
+/** True when both members' audience choices allow them to discover each other. */
+export function canViewerDiscoverProfile(
+  viewerProfile: Pick<ProfileRow, "discoveryAudience">,
+  viewerVerified: boolean,
+  targetProfile: Pick<ProfileRow, "discoveryAudience">,
+  targetVerified: boolean,
+): boolean {
+  return canDiscover(
+    { audience: viewerProfile.discoveryAudience ?? "undecided", verified: viewerVerified },
+    { audience: targetProfile.discoveryAudience ?? "undecided", verified: targetVerified },
+  );
+}
+
 export type ViewerMatchInput = {
   profileId: string;
   gender: ProfileRow["gender"];
   match: MatchProfile;
+  /** Viewer's discovery party so candidate visibility follows the two-way audience rule. */
+  party: DiscoveryParty;
 };
 
 export const getCandidatePool = cache(async (viewer: ViewerMatchInput): Promise<CandidateRecord[]> => {
@@ -260,6 +410,8 @@ export const getCandidatePool = cache(async (viewer: ViewerMatchInput): Promise<
     .select({
       profile: profiles,
       prefs: profilePreferences,
+      identityVerificationStatus: users.identityVerificationStatus,
+      aadhaarVerifiedAt: users.aadhaarVerifiedAt,
       location: {
         id: locations.id,
         name: locations.name,
@@ -274,6 +426,7 @@ export const getCandidatePool = cache(async (viewer: ViewerMatchInput): Promise<
     })
     .from(profiles)
     .innerJoin(profilePreferences, eq(profilePreferences.profileId, profiles.id))
+    .innerJoin(users, eq(users.id, profiles.userId))
     .leftJoin(locations, eq(locations.id, profiles.currentLocalityId))
     .where(
       and(
@@ -288,6 +441,11 @@ export const getCandidatePool = cache(async (viewer: ViewerMatchInput): Promise<
   const candidates: CandidateRecord[] = [];
   for (const row of rows) {
     if (excluded.has(row.profile.id)) continue;
+    const candidateParty = toDiscoveryParty(row.profile, {
+      identityVerificationStatus: row.identityVerificationStatus,
+      aadhaarVerifiedAt: row.aadhaarVerifiedAt,
+    });
+    if (!canDiscover(viewer.party, candidateParty)) continue;
     const match = toMatchProfile(row.profile, row.prefs, row.location);
     const compatibility = computeCompatibility(viewer.match, match);
     if (!compatibility.eligible) continue;

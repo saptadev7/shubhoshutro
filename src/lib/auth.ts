@@ -5,7 +5,7 @@ import { cookies } from "next/headers";
 import { and, desc, eq, gt, isNull, sql } from "drizzle-orm";
 import { getDb } from "@/db";
 import { otpCodes, profiles, sessions, users } from "@/db/schema";
-import type { Locale, NotificationPrefs, UserRole, UserStatus } from "@/lib/domain/constants";
+import type { IdentityVerificationStatus, Locale, NotificationPrefs, UserRole, UserStatus } from "@/lib/domain/constants";
 import { normalizedPhone, isValidIndianMobile } from "@/lib/format";
 import { isEmailConfigured, sendTransactionalEmail } from "@/lib/email";
 import { isSmsConfigured, sendOtpSms } from "@/lib/sms";
@@ -23,6 +23,8 @@ export type SessionUser = {
   phone: string | null;
   phoneVerifiedAt: Date | null;
   aadhaarVerifiedAt: Date | null;
+  identityVerificationStatus: IdentityVerificationStatus;
+  identityVerificationConsentAt: Date | null;
   email: string | null;
   googleId: string | null;
   role: UserRole;
@@ -115,6 +117,8 @@ export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
       phone: users.phone,
       phoneVerifiedAt: users.phoneVerifiedAt,
       aadhaarVerifiedAt: users.aadhaarVerifiedAt,
+      identityVerificationStatus: users.identityVerificationStatus,
+      identityVerificationConsentAt: users.identityVerificationConsentAt,
       email: users.email,
       googleId: users.googleId,
       role: users.role,
@@ -138,6 +142,8 @@ export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
     phone: row.phone,
     phoneVerifiedAt: row.phoneVerifiedAt,
     aadhaarVerifiedAt: row.aadhaarVerifiedAt,
+    identityVerificationStatus: row.identityVerificationStatus ?? (row.aadhaarVerifiedAt ? "verified" : "not_started"),
+    identityVerificationConsentAt: row.identityVerificationConsentAt ?? null,
     email: row.email,
     googleId: row.googleId,
     role: row.role,
@@ -279,6 +285,8 @@ export async function verifyOtp(rawPhone: string, rawCode: string): Promise<OtpV
       phone: user.phone,
       phoneVerifiedAt: now,
       aadhaarVerifiedAt: user.aadhaarVerifiedAt ?? null,
+      identityVerificationStatus: user.identityVerificationStatus ?? (user.aadhaarVerifiedAt ? "verified" : "not_started"),
+      identityVerificationConsentAt: user.identityVerificationConsentAt ?? null,
       email: user.email ?? null,
       googleId: user.googleId ?? null,
       role: user.role,
@@ -486,6 +494,8 @@ export async function verifyEmailOtp(rawEmail: string, rawCode: string): Promise
       phone: user.phone,
       phoneVerifiedAt: user.phoneVerifiedAt,
       aadhaarVerifiedAt: user.aadhaarVerifiedAt ?? null,
+      identityVerificationStatus: user.identityVerificationStatus ?? (user.aadhaarVerifiedAt ? "verified" : "not_started"),
+      identityVerificationConsentAt: user.identityVerificationConsentAt ?? null,
       email: user.email,
       googleId: user.googleId,
       role: user.role,

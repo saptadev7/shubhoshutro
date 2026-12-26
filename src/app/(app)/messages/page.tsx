@@ -7,7 +7,7 @@ import { connections, conversations, messages, profiles } from "@/db/schema";
 import { Avatar, EmptyState, PageHeader } from "@/components/app/profile-bits";
 import { Badge, Card } from "@/components/ui/card";
 import { buttonVariants } from "@/components/ui/button";
-import { getPhotoMapForProfiles, getViewer } from "@/lib/data/access";
+import { filterDiscoverableProfileIds, getPhotoMapForProfiles, getViewer, viewerDiscoveryParty } from "@/lib/data/access";
 import { formatRelativeTime } from "@/lib/format";
 import { getI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -22,7 +22,7 @@ export default async function ChatsPage() {
   const db = await getDb();
   const me = viewer.profile.id;
 
-  const rows = await db
+  const allRows = await db
     .select({ conversation: conversations, connectionStatus: connections.status })
     .from(conversations)
     .innerJoin(connections, eq(connections.id, conversations.connectionId))
@@ -30,9 +30,15 @@ export default async function ChatsPage() {
     .orderBy(desc(conversations.lastMessageAt))
     .limit(100);
 
-  const otherIds = rows.map((row) =>
-    row.conversation.profileAId === me ? row.conversation.profileBId : row.conversation.profileAId,
+  const otherIdFor = (conversation: (typeof allRows)[number]["conversation"]) =>
+    conversation.profileAId === me ? conversation.profileBId : conversation.profileAId;
+  const discoverable = await filterDiscoverableProfileIds(
+    viewerDiscoveryParty(viewer),
+    allRows.map((row) => otherIdFor(row.conversation)),
   );
+  // Two-way audience rule: conversations with members hidden by either side's preference are not listed.
+  const rows = allRows.filter((row) => discoverable.has(otherIdFor(row.conversation)));
+  const otherIds = rows.map((row) => otherIdFor(row.conversation));
   const convIds = rows.map((row) => row.conversation.id);
 
   const [otherProfiles, lastMessages, unreadRows] = await Promise.all([

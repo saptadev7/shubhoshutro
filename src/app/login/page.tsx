@@ -3,7 +3,11 @@ import { redirect } from "next/navigation";
 import { BrandMark, Logo } from "@/components/brand/logo";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { WelcomeAuth } from "@/components/auth/welcome-auth";
-import { getSessionUser, hasProfile } from "@/lib/auth";
+import { getSessionUser } from "@/lib/auth";
+import { getDb } from "@/db";
+import { profiles } from "@/db/schema";
+import { eq } from "drizzle-orm";
+import { memberEntryPath } from "@/lib/onboarding";
 import { isGoogleAuthConfigured } from "@/lib/google-auth";
 
 export const metadata: Metadata = {
@@ -22,10 +26,20 @@ export default async function LoginPage({
   const user = await getSessionUser();
   if (user && mode !== "reset") {
     if (user.role !== "member") redirect("/admin");
-    const profileExists = await hasProfile(user.id);
-    if (!profileExists) redirect("/onboarding");
-    if (!user.phoneVerifiedAt) redirect("/onboarding?step=verify-mobile");
-    redirect("/home");
+    const db = await getDb();
+    const profileRows = await db
+      .select({ onboardingCompletedAt: profiles.onboardingCompletedAt })
+      .from(profiles)
+      .where(eq(profiles.userId, user.id))
+      .limit(1);
+    const profile = profileRows[0];
+    redirect(
+      memberEntryPath({
+        hasProfile: Boolean(profile),
+        onboardingCompleted: Boolean(profile?.onboardingCompletedAt),
+        phoneVerified: Boolean(user.phoneVerifiedAt),
+      }),
+    );
   }
 
   const googleEnabled = isGoogleAuthConfigured();

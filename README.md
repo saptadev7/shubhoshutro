@@ -63,9 +63,38 @@ Copy `.env.example` to `.env.local` (or export in the shell).
 | `DEMO_OTP_CODE` | no | Override the demo OTP (default `123456`). |
 | `MSG91_AUTH_KEY`, `MSG91_TEMPLATE_ID`, `MSG91_SENDER_ID` | no | MSG91 credentials; when all three are set, real OTP SMS is sent instead of demo OTP. |
 | `MSG91_OTP_VAR` | no | Template variable for the OTP (default `OTP`). |
+| `AADHAAR_VERIFICATION_ENABLED` | no | Optional identity verification, enabled by default. Set `"false"` to disable the feature (home reminder and verification actions are hidden/rejected; the Verification & privacy settings page stays with an explanatory notice). |
+| `AADHAAR_DEMO_MODE` | no | Overrides whether verification runs in demo mode. Defaults to demo mode while no UIDAI credentials are configured (`123456` OTP, any valid 12-digit number, no real UIDAI request). |
+| `UIDAI_CLIENT_ID`, `UIDAI_CLIENT_SECRET`, `UIDAI_API_URL` | no | Real UIDAI e-KYC provider credentials. Do not enable until a lawful verification route is confirmed by Indian counsel. |
 | `PGLITE_DATA_DIR` | no | PGlite data directory (default `.data/pglite`). |
 | `NEXT_PUBLIC_APP_URL` | no | Public app URL, used for `metadataBase` and canonical URLs. |
 | `WORDMARK_SOURCE`, `TEMP` | no | Used by `scripts/build-brand-assets.mts` to rebuild wordmark assets. |
+
+## Optional Aadhaar / identity verification (demo by default)
+
+Aadhaar verification is an **optional trust feature**, never required for general access
+(browsing, matching, interests, shortlisting, chat without contact numbers). Members can verify
+from **Profile -> Verification & privacy -> Aadhaar verification** at any time; the onboarding
+flow ends at mobile OTP and goes straight to `/home`.
+
+- **Demo mode** is on while no UIDAI credentials are configured: any valid 12-digit Aadhaar
+  number works with OTP `123456`, and no real UIDAI request is made.
+- **Disable on instruction** with `AADHAAR_VERIFICATION_ENABLED=false` (the home reminder and
+  verify actions are hidden/rejected; the settings page remains with an explanatory notice).
+- **Consent & data minimisation:** consent is recorded (`identityVerificationConsentAt`) before
+  OTP; Aadhaar numbers/documents are never stored, exported, shown in biodata or shown on public
+  surfaces. Only a verified boolean/status is shared.
+- **Visibility preference** (separate from `profiles.visibility`): new members are `undecided`
+  (visible to everyone as before). The first home visit shows a dismissible reminder; choosing
+  "এখন নয়" opens an explicit choice between `all_members` and `non_verified_only`. Nothing is
+  auto-applied. The two-way audience rule (`canDiscover` in `src/lib/domain/verification.ts`)
+  is enforced in discover/home pool, profile detail, media, conversations, messages, interests,
+  shortlist, recently viewed and shared biodata links.
+- **Contact-number chat gate:** sharing/viewing phone numbers in chat still requires Aadhaar
+  verification; this is a requirement of that one feature, disclosed in the UI (`+91` OTP is
+  still India-only for mobile verification).
+- **Before enabling the real provider:** confirm a lawful verification route and consent wording
+  with Indian counsel (UIDAI/DPDP requirements; do not reuse any other entity's permissions).
 
 ## Project structure
 
@@ -90,7 +119,7 @@ docs/                 Research, launch, packaging and legal review notes
 
 ## Testing
 
-Unit tests (Vitest): `pnpm test` — 54 tests across matching, safety, validation and formatting.
+Unit tests (Vitest): `pnpm test` — matching, safety, validation, formatting, onboarding/biodata and verification (audience rules, reminder lifecycle, demo-mode toggle).
 
 End-to-end smoke test: `pnpm build && pnpm smoke`. It starts the production server on port 3417 (override with `SMOKE_PORT`), creates short-lived sessions for the seeded demo accounts, and probes public/member/manager/admin routes and API endpoints. Temporary sessions and the temporary manager row are removed afterwards; database data is otherwise untouched.
 

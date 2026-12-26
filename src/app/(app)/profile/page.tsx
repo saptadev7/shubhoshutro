@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -7,6 +6,7 @@ import {
   CheckCircle2,
   Clock,
   Eye,
+  FileText,
   HeartHandshake,
   ListChecks,
   MapPin,
@@ -20,24 +20,36 @@ import { and, asc, desc, eq, ne } from "drizzle-orm";
 import { getDb } from "@/db";
 import { profilePhotos } from "@/db/schema";
 import { PhotoManager } from "@/components/app/photo-manager";
+import { DownloadBiodataButton } from "@/components/app/download-biodata-button";
 import { NoticeCard, PageHeader } from "@/components/app/profile-bits";
 import { ActionForm, ActionSubmit } from "@/components/ui/action-form";
 import { Badge, Card } from "@/components/ui/card";
 import { buttonVariants } from "@/components/ui/button";
 import { confirmSettlementAction } from "@/app/actions/profile";
-import { getAllLocations, getViewer, locationLabel } from "@/lib/data/access";
+import { getAllLocations, locationLabel, requireViewer } from "@/lib/data/access";
 import { MAX_PHOTOS_PER_PROFILE } from "@/lib/domain/constants";
+import {
+  DISCOVERY_AUDIENCE_LABELS,
+  IDENTITY_STATUS_LABELS,
+  normalizeIdentityStatus,
+} from "@/lib/domain/verification";
 import { calculateAge, formatDate } from "@/lib/format";
 import { getI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 export default async function MePage() {
-  const viewer = await getViewer();
-  if (!viewer) redirect("/onboarding");
+  const viewer = await requireViewer();
   const { locale, t } = await getI18n();
   const isBn = locale === "bn";
   const { profile, prefs, location, user } = viewer;
   const db = await getDb();
+  const identityStatus = normalizeIdentityStatus(user);
+  const identityStatusLabel = isBn
+    ? IDENTITY_STATUS_LABELS[identityStatus].bn
+    : IDENTITY_STATUS_LABELS[identityStatus].en;
+  const audienceLabel = isBn
+    ? DISCOVERY_AUDIENCE_LABELS[profile.discoveryAudience].bn
+    : DISCOVERY_AUDIENCE_LABELS[profile.discoveryAudience].en;
 
   const [photoRows, allLocations] = await Promise.all([
     db
@@ -78,42 +90,93 @@ export default async function MePage() {
             ? { tone: "danger" as const, title: t.me.statusNoticeSuspended }
             : null;
 
-  const quickLinks = [
+  const optionGroups: {
+    title: string;
+    items: { href: string; title: string; desc: string; icon: typeof Sparkles }[];
+  }[] = [
     {
-      href: "/profile/photos",
-      title: isBn ? "ছবি পরিচালনা" : "Manage photos",
-      desc: isBn ? `${photos.length} / ${MAX_PHOTOS_PER_PROFILE}টি ছবি আপলোড করা হয়েছে` : `${photos.length} of ${MAX_PHOTOS_PER_PROFILE} photos uploaded`,
-      icon: Sparkles,
+      title: isBn ? "প্রোফাইল" : "Profile",
+      items: [
+        {
+          href: "/profile/photos",
+          title: isBn ? "ছবি পরিচালনা" : "Manage photos",
+          desc: isBn
+            ? `${photos.length} / ${MAX_PHOTOS_PER_PROFILE}টি ছবি আপলোড করা হয়েছে`
+            : `${photos.length} of ${MAX_PHOTOS_PER_PROFILE} photos uploaded`,
+          icon: Sparkles,
+        },
+        { href: "/profile/preferences", title: t.me.linkPreferences, desc: t.me.linkPreferencesDesc, icon: ListChecks },
+        {
+          href: "/profile/horoscope",
+          title: isBn ? "জ্যোতিষ ও জন্ম তথ্য" : "Horoscope & birth details",
+          desc: isBn ? "রাশি, নক্ষত্র, গোত্র ও মাঙ্গলিক তথ্য (ঐচ্ছিক)" : "Optional Rashi, Nakshatra, Gotra & birth details",
+          icon: Sparkles,
+        },
+        {
+          href: `/profiles/${profile.id}`,
+          title: t.me.previewProfile,
+          desc: isBn ? "অন্য সদস্যরা আপনাকে যেভাবে দেখেন" : "See your profile the way other members do",
+          icon: Eye,
+        },
+      ],
     },
-    { href: "/profile/preferences", title: t.me.linkPreferences, desc: t.me.linkPreferencesDesc, icon: ListChecks },
     {
-      href: "/profile/horoscope",
-      title: isBn ? "জ্যোতিষ ও জন্ম তথ্য" : "Horoscope & birth details",
-      desc: isBn ? "রাশি, নক্ষত্র, গোত্র ও মাঙ্গলিক তথ্য (ঐচ্ছিক)" : "Optional Rashi, Nakshatra, Gotra & birth details",
-      icon: Sparkles,
+      title: isBn ? "গোপনীয়তা ও যাচাই" : "Privacy & verification",
+      items: [
+        { href: "/settings/privacy", title: t.me.linkPrivacy, desc: t.me.linkPrivacyDesc, icon: ShieldCheck },
+        {
+          href: "/settings/blocked",
+          title: isBn ? "ব্লক ও লুকানো প্রোফাইল" : "Blocked & hidden profiles",
+          desc: isBn ? "ব্লক বা আড়াল করা প্রোফাইল তালিকা দেখুন" : "Review or restore blocked and hidden members",
+          icon: ShieldCheck,
+        },
+        {
+          href: "/profile/verification",
+          title: isBn ? "যাচাই ও গোপনীয়তা" : "Verification & privacy",
+          desc: isBn
+            ? "ঐচ্ছিক আধার যাচাই ও দৃশ্যমানতার পছন্দ"
+            : "Optional Aadhaar verification and visibility preference",
+          icon: BadgeCheck,
+        },
+      ],
     },
     {
-      href: "/profile/verification",
-      title: isBn ? "আধার যাচাই" : "Aadhaar verification",
-      desc: isBn ? "চ্যাটে যোগাযোগের নম্বর শেয়ার করার জন্য" : "Required to share or view contact numbers in chat",
-      icon: BadgeCheck,
+      title: isBn ? "অ্যাকাউন্ট ও সহায়তা" : "Account & support",
+      items: [
+        { href: "/family", title: t.me.linkFamily, desc: t.me.linkFamilyDesc, icon: UsersRound },
+        {
+          href: "/profile/recently-viewed",
+          title: isBn ? "সম্প্রতি দেখা প্রোফাইল" : "Recently viewed",
+          desc: isBn ? "আপনি যে প্রোফাইলগুলো দেখেছেন (ব্যক্তিগত)" : "Private list of profiles you opened",
+          icon: Clock,
+        },
+        { href: "/settings", title: t.me.linkSettings, desc: t.me.linkSettingsDesc, icon: Settings },
+        { href: "/safety", title: t.me.linkSafety, desc: t.me.linkSafetyDesc, icon: HeartHandshake },
+      ],
     },
-    { href: "/settings/privacy", title: t.me.linkPrivacy, desc: t.me.linkPrivacyDesc, icon: ShieldCheck },
     {
-      href: "/settings/blocked",
-      title: isBn ? "ব্লক ও লুকানো প্রোফাইল" : "Blocked & hidden profiles",
-      desc: isBn ? "ব্লক বা আড়াল করা প্রোফাইল তালিকা দেখুন" : "Review or restore blocked and hidden members",
-      icon: ShieldCheck,
+      title: isBn ? "নীতিমালা ও আইনি তথ্য" : "Legal & policies",
+      items: [
+        {
+          href: "/legal/terms",
+          title: isBn ? "ব্যবহারের শর্তাবলি" : "Terms of use",
+          desc: isBn ? "সদস্যপদের শর্তাবলি পড়ুন" : "Read the member terms",
+          icon: FileText,
+        },
+        {
+          href: "/legal/privacy",
+          title: isBn ? "গোপনীয়তা নীতি" : "Privacy policy",
+          desc: isBn ? "আপনার তথ্য কীভাবে সুরক্ষিত রাখি" : "How we protect and use your data",
+          icon: FileText,
+        },
+        {
+          href: "/legal/guidelines",
+          title: isBn ? "কমিউনিটি নির্দেশিকা" : "Community guidelines",
+          desc: isBn ? "শুভসূত্রে আচরণের নিয়ম" : "How members are expected to behave",
+          icon: FileText,
+        },
+      ],
     },
-    {
-      href: "/profile/recently-viewed",
-      title: isBn ? "সম্প্রতি দেখা প্রোফাইল" : "Recently viewed",
-      desc: isBn ? "আপনি যে প্রোফাইলগুলো দেখেছেন (ব্যক্তিগত)" : "Private list of profiles you opened",
-      icon: Clock,
-    },
-    { href: "/family", title: t.me.linkFamily, desc: t.me.linkFamilyDesc, icon: UsersRound },
-    { href: "/settings", title: t.me.linkSettings, desc: t.me.linkSettingsDesc, icon: Settings },
-    { href: "/safety", title: t.me.linkSafety, desc: t.me.linkSafetyDesc, icon: HeartHandshake },
   ];
 
   const settlementAreas = profile.settlementAreaIds.map(locLabel).filter(Boolean);
@@ -127,9 +190,11 @@ export default async function MePage() {
         subtitle={t.me.subtitle}
         actions={
           <>
-            <Link href="/profile/biodata" className={buttonVariants({ variant: "outline", size: "sm" })}>
-              {isBn ? "বায়োডাটা" : "Biodata"}
-            </Link>
+            <DownloadBiodataButton
+              variant="outline"
+              size="sm"
+              label={isBn ? "বায়োডাটা" : "Biodata"}
+            />
             <Link href={`/profiles/${profile.id}`} className={buttonVariants({ variant: "outline", size: "sm" })}>
               <Eye aria-hidden />
               {t.me.previewProfile}
@@ -306,60 +371,67 @@ export default async function MePage() {
             </div>
           </Card>
 
-          {/* Aadhaar verification */}
+          {/* Verification & privacy summary */}
           <Card className="p-5 sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="font-editorial text-xl font-bold text-ink">
-                  {isBn ? "আধার যাচাই" : "Aadhaar verification"}
+                  {isBn ? "যাচাই ও গোপনীয়তা" : "Verification & privacy"}
                 </h2>
                 <p className="mt-1 text-sm text-muted">
-                  {user.aadhaarVerifiedAt
+                  {isBn ? "আধার যাচাই" : "Aadhaar"}: <span className="font-semibold text-ink">{identityStatusLabel}</span>
+                  {" · "}
+                  {isBn ? "দৃশ্যমানতা" : "Visibility"}: <span className="font-semibold text-ink">{audienceLabel}</span>
+                </p>
+                <p className="mt-1 text-xs leading-relaxed text-muted">
+                  {identityStatus === "verified"
                     ? isBn
-                      ? "আপনার আধার যাচাই সম্পন্ন হয়েছে — চ্যাটে যোগাযোগের নম্বর শেয়ার ও দেখতে পারবেন।"
-                      : "Verified — you can share and view contact details in chat."
+                      ? "আপনি চ্যাটে যোগাযোগের নম্বর শেয়ার ও দেখতে পারবেন। যাচাই সম্পূর্ণ ঐচ্ছিক এবং আপনার দৃশ্যমানতার পছন্দ আলাদা।"
+                      : "You can share and view contact details in chat. Verification is fully optional and separate from your visibility preference."
                     : isBn
-                      ? "প্রোফাইল দৃশ্যমান রাখতে বাধ্যতামূলক নয়; তবে যোগাযোগের নম্বর শেয়ার করতে আধার যাচাই দরকার।"
-                      : "Optional for browsing; required only to share or view contact numbers in chat."}
+                      ? "আধার যাচাই ঐচ্ছিক — শুধু চ্যাটে যোগাযোগের নম্বর শেয়ার ও দেখার জন্য প্রয়োজন। এটি আপনার প্রোফাইলের দৃশ্যমানতা প্রভাবিত করে না।"
+                      : "Aadhaar verification is optional — needed only to share or view contact numbers in chat. It never changes your profile visibility."}
                 </p>
               </div>
               <Link
                 href="/profile/verification"
-                className={buttonVariants({ variant: user.aadhaarVerifiedAt ? "outline" : "primary", size: "sm" })}
+                className={buttonVariants({ variant: identityStatus === "verified" ? "outline" : "primary", size: "sm" })}
               >
-                {user.aadhaarVerifiedAt
+                {identityStatus === "verified"
                   ? isBn ? "বিস্তারিত" : "Details"
-                  : isBn ? "এখনই যাচাই করুন" : "Verify now"}
+                  : isBn ? "যাচাই ও গোপনীয়তা" : "Verification & privacy"}
               </Link>
             </div>
           </Card>
         </div>
 
         <div className="space-y-5">
-          <Card className="overflow-hidden">
-            <div className="border-b border-line px-5 py-4">
-              <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-sindoor">{t.me.quickLinks}</p>
-            </div>
-            <ul className="divide-y divide-line">
-              {quickLinks.map((item) => (
-                <li key={item.href}>
-                  <Link
-                    href={item.href}
-                    className="group flex min-h-[60px] items-center gap-3.5 px-5 py-3.5 transition-colors active:bg-paper hover:bg-paper/60"
-                  >
-                    <span className="flex size-9 shrink-0 items-center justify-center rounded-full border border-line bg-paper text-ink transition-colors group-hover:border-ink group-hover:bg-mustard">
-                      <item.icon className="size-4" aria-hidden />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-sm font-bold text-ink">{item.title}</span>
-                      <span className="mt-0.5 block text-xs leading-snug text-muted">{item.desc}</span>
-                    </span>
-                    <ArrowUpRight className="size-4 shrink-0 text-muted transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-ink" aria-hidden />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </Card>
+          {optionGroups.map((group) => (
+            <Card key={group.title} className="overflow-hidden">
+              <div className="border-b border-line px-5 py-4">
+                <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-sindoor">{group.title}</p>
+              </div>
+              <ul className="divide-y divide-line">
+                {group.items.map((item) => (
+                  <li key={item.href}>
+                    <Link
+                      href={item.href}
+                      className="group flex min-h-[60px] items-center gap-3.5 px-5 py-3.5 transition-colors active:bg-paper hover:bg-paper/60"
+                    >
+                      <span className="flex size-9 shrink-0 items-center justify-center rounded-full border border-line bg-paper text-ink transition-colors group-hover:border-ink group-hover:bg-mustard">
+                        <item.icon className="size-4" aria-hidden />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-sm font-bold text-ink">{item.title}</span>
+                        <span className="mt-0.5 block text-xs leading-snug text-muted">{item.desc}</span>
+                      </span>
+                      <ArrowUpRight className="size-4 shrink-0 text-muted transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-ink" aria-hidden />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          ))}
 
           <div className="rounded-3xl border border-ink bg-ink p-5 text-shankha">
             <Sparkles className="size-5 text-mustard" aria-hidden />

@@ -12,17 +12,21 @@ export default async function OnboardingPage({
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
   const sp = await searchParams;
-  const forceVerify = sp.step === "verify-mobile";
+  const requestedVerify = sp.step === "verify-mobile";
 
   const user = await getSessionUser();
   if (!user) redirect("/login");
   if (user.role !== "member") redirect("/admin");
 
   const viewer = await getViewer();
-  if (viewer && viewer.profile.status === "approved" && user.phoneVerifiedAt) redirect("/profile/edit");
+  const onboardingCompleted = Boolean(viewer?.profile.onboardingCompletedAt);
 
-  // Final mandatory step: mobile verification after onboarding/profile is complete.
-  if (viewer && (!user.phoneVerifiedAt || forceVerify)) {
+  // Existing members who already finished onboarding go straight to the app once verified.
+  if (onboardingCompleted && user.phoneVerifiedAt) redirect("/home");
+
+  // Mobile verification is the final step and is shown ONLY after onboarding is complete.
+  // While onboarding is still in progress, `?step=verify-mobile` is ignored.
+  if (onboardingCompleted && (!user.phoneVerifiedAt || requestedVerify)) {
     return (
       <div className="min-h-dvh bg-shankha">
         <MobileVerificationStep initialPhone={user.phone} />

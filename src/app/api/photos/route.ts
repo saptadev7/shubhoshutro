@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { and, count, eq, ne } from "drizzle-orm";
 import { getDb } from "@/db";
 import { mediaObjects, profilePhotos } from "@/db/schema";
-import { getViewer } from "@/lib/data/access";
+import { getCompletedViewer } from "@/lib/data/access";
 import { MAX_PHOTOS_PER_PROFILE, PHOTO_MAX_BYTES } from "@/lib/domain/constants";
 import { buildObjectKey, deleteObject, isR2Configured, putObject } from "@/lib/media-storage";
 import { analyzePhoto } from "@/lib/photo-analysis";
@@ -41,7 +41,7 @@ function sniffImage(bytes: Uint8Array): "image/jpeg" | "image/png" | "image/webp
 }
 
 export async function POST(request: Request) {
-  const viewer = await getViewer();
+  const viewer = await getCompletedViewer();
   if (!viewer) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   if (viewer.profile.status === "suspended") {
     return NextResponse.json({ error: "suspended" }, { status: 403 });

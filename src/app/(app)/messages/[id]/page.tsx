@@ -7,6 +7,7 @@ import { locations, messages } from "@/db/schema";
 import { ChatClient } from "@/components/app/chat-client";
 import { getPhotoMapForProfiles, getViewer, locationLabel } from "@/lib/data/access";
 import { getConversationAccess } from "@/lib/data/chat";
+import { isIdentityVerified } from "@/lib/domain/verification";
 import { calculateAge } from "@/lib/format";
 import { getI18n } from "@/lib/i18n";
 
@@ -57,7 +58,7 @@ export default async function ChatDetailPage({
       : Promise.resolve([]),
   ]);
 
-  const viewerAadhaarVerified = Boolean(viewer.user.aadhaarVerifiedAt);
+  const viewerAadhaarVerified = isIdentityVerified(viewer.user);
   const initialMessages = messageRows.map((row) => ({
     id: row.id,
     senderProfileId: row.senderProfileId,

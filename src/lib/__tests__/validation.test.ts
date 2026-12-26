@@ -138,6 +138,7 @@ describe("profilePayloadSchema + validateProfileForReview", () => {
       livesInKolkata: true,
       currentLocalityId: "loc-salt-lake",
       currentCity: "",
+      hometownCity: "Kolkata",
       willingToSettleInKolkata: true,
       settlementTimeline: "already_in_kolkata",
       settlementAreaIds: ["loc-salt-lake"],
@@ -167,11 +168,11 @@ describe("profilePayloadSchema + validateProfileForReview", () => {
         minHeightCm: null,
         maxHeightCm: null,
         maritalStatuses: ["never_married"],
-        educationLevels: [],
+        educationLevels: ["bachelor"],
         occupations: [],
         preferredAreaIds: ["loc-salt-lake"],
         settlementRequired: true,
-        dietPreferences: [],
+        dietPreferences: ["vegetarian"],
         communityPreferences: [],
         castePreferences: [],
         familyExpectations: "",
@@ -200,6 +201,14 @@ describe("profilePayloadSchema + validateProfileForReview", () => {
         diet: null,
         interests: [],
         settlementAreaIds: [],
+        institution: "",
+        employer: "",
+        employmentType: null,
+        fatherOccupation: null,
+        motherOccupation: null,
+        siblings: null,
+        smoking: null,
+        hometownCity: null,
       }),
     );
     const result = validateProfileForReview(parsed);
@@ -214,8 +223,36 @@ describe("profilePayloadSchema + validateProfileForReview", () => {
         "familyIntro",
         "diet",
         "interests",
+        "settlementAreaIds",
+        "institution",
+        "employer",
+        "employmentType",
+        "fatherOccupation",
+        "motherOccupation",
+        "siblings",
+        "smoking",
+        "hometownCity",
       ]),
     );
+  });
+
+  it("keeps only a small set of sensitive extras optional", () => {
+    const parsed = profilePayloadSchema.parse(
+      payload({
+        caste: null,
+        incomeRange: null,
+        workLocation: null,
+        gotra: null,
+        rashi: null,
+        nakshatra: null,
+        manglikStatus: null,
+        birthTime: null,
+        birthPlace: null,
+        lifestyle: "",
+        religiousPractices: "",
+      }),
+    );
+    expect(validateProfileForReview(parsed)).toEqual({ valid: true, fields: [] });
   });
 
   it("enforces legal minimum age by gender", () => {

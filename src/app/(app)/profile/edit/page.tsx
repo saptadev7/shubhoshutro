@@ -96,6 +96,7 @@ export default async function EditProfilePage() {
       profileId={p.id}
       isResume
       embedded
+      afterSaveHref="/profile"
       rejectionReason={p.rejectionReason}
     />
   );
