@@ -22,9 +22,11 @@ async function createDb(): Promise<AppDb> {
 
   if (databaseUrl) {
     const isLocal = databaseUrl.includes("localhost") || databaseUrl.includes("127.0.0.1");
+    const isServerless = Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
     const client = postgres(databaseUrl, {
-      max: 10,
-      idle_timeout: 20,
+      max: isServerless ? 1 : 10,
+      idle_timeout: isServerless ? 5 : 20,
+      connect_timeout: 10,
       prepare: false,
       ssl: isLocal ? false : "require",
     });
