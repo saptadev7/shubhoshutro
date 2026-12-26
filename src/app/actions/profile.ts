@@ -20,6 +20,7 @@ import {
   type ActionState,
 } from "@/lib/action-state";
 import { computeCompleteness } from "@/lib/domain/matching";
+import { deleteObject } from "@/lib/media-storage";
 import { matchLocalityByText } from "@/lib/domain/geo";
 import {
   AVAILABILITY_STATUSES,
@@ -562,8 +563,17 @@ export async function removePhotoAction(
   const photo = rows[0];
   if (!photo) return actionError("not_found");
 
+  const mediaRows = await db
+    .select({ objectKey: mediaObjects.objectKey })
+    .from(mediaObjects)
+    .where(eq(mediaObjects.id, photo.mediaId))
+    .limit(1);
+
   await db.delete(profilePhotos).where(eq(profilePhotos.id, photo.id));
   await db.delete(mediaObjects).where(eq(mediaObjects.id, photo.mediaId));
+
+  const objectKey = mediaRows[0]?.objectKey;
+  if (objectKey) await deleteObject(objectKey);
 
   if (photo.isPrimary) {
     const remaining = await db

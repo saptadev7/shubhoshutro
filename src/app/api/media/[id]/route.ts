@@ -12,6 +12,7 @@ import {
 import { getSessionUser } from "@/lib/auth";
 import { defaultPreferences, isActiveConnection, toMatchProfile } from "@/lib/data/access";
 import { passesVisibilityFilters } from "@/lib/domain/matching";
+import { getObjectBytes } from "@/lib/media-storage";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -102,7 +103,21 @@ export async function GET(_request: Request, context: RouteContext) {
 
   if (!allowed) return NextResponse.json({ error: "forbidden" }, { status: 403 });
 
-  const bytes = Buffer.from(row.media.data);
+  let storedBytes: Uint8Array | null = null;
+  if (row.media.objectKey) {
+    try {
+      const stored = await getObjectBytes(row.media.objectKey);
+      storedBytes = stored?.bytes ?? null;
+    } catch {
+      return NextResponse.json({ error: "storage_unavailable" }, { status: 502 });
+    }
+  } else if (row.media.data) {
+    storedBytes = row.media.data;
+  }
+
+  if (!storedBytes) return NextResponse.json({ error: "not_found" }, { status: 404 });
+
+  const bytes = Buffer.from(storedBytes);
   return new NextResponse(bytes, {
     status: 200,
     headers: {

@@ -178,7 +178,7 @@ const content: Record<LegalSlug, Record<Locale, LegalDoc>> = {
         {
           heading: "৬. আপনার অধিকার",
           paragraphs: [
-            "আপনি যেকোনো সময় আপনার প্রোফাইল সম্পাদনা, প্রাইভেসি সেটিং পরিবর্তন, প্রোফাইল পজ, ডেটা ডাউনলোড, পরিবার-প্রবেশাধিকার প্রত্যাহার এবং অ্যাকাউন্ট মুছে ফেলার অনুরোধ করতে পারেন। তথ্যের কপি, সংশোধন বা অভিযোগের জন্য সহায়তা ও নিরাপত্তা পাতা অথবা grievance@shubhoshutro.in-এ যোগাযোগ করুন। অভিযোগ ২৪ ঘণ্টার মধ্যে নথিভুক্ত হয় এবং ১৫ দিনের মধ্যে নিষ্পত্তি করা হয়।",
+            "আপনি যেকোনো সময় আপনার প্রোফাইল সম্পাদনা, প্রাইভেসি সেটিং পরিবর্তন, প্রোফাইল পজ, ডেটা ডাউনলোড, পরিবার-প্রবেশাধিকার প্রত্যাহার এবং অ্যাকাউন্ট মুছে ফেলার অনুরোধ করতে পারেন। তথ্যের কপি, সংশোধন বা অভিযোগের জন্য সহায়তা ও নিরাপত্তা পাতা অথবা grievance@shubhasutra.com-এ যোগাযোগ করুন। অভিযোগ ২৪ ঘণ্টার মধ্যে নথিভুক্ত হয় এবং ১৫ দিনের মধ্যে নিষ্পত্তি করা হয়।",
           ],
         },
         {
@@ -233,7 +233,7 @@ const content: Record<LegalSlug, Record<Locale, LegalDoc>> = {
         {
           heading: "6. Your rights",
           paragraphs: [
-            "You can edit your profile, change privacy settings, pause your profile, export your data, revoke family access and request account deletion at any time. For access, correction or complaints, contact our Grievance Officer through Help & safety or email grievance@shubhoshutro.in. Complaints are acknowledged within 24 hours and resolved within 15 days.",
+            "You can edit your profile, change privacy settings, pause your profile, export your data, revoke family access and request account deletion at any time. For access, correction or complaints, contact our Grievance Officer through Help & safety or email grievance@shubhasutra.com. Complaints are acknowledged within 24 hours and resolved within 15 days.",
           ],
         },
         {

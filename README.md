@@ -17,7 +17,7 @@ The product model, workflows, and design decisions are documented in [docs/resea
 - **Framework:** Next.js 16 (App Router, Turbopack), React 19, TypeScript (strict)
 - **Styling:** Tailwind CSS v4 + design-system primitives in `src/components/ui`
 - **Database:** Drizzle ORM over PostgreSQL in production; embedded PGlite locally (`DATABASE_URL` unset)
-- **Auth:** phone OTP (MSG91) or demo mode; HMAC-signed session tokens in HTTP-only cookies (`ss_session`, `ss_locale`)
+- **Auth:** email/password + email verification, Google OAuth (with password-proven linking), mandatory mobile OTP at the end of onboarding (2Factor / MSG91 / Twilio; demo mode locally); HMAC-signed session tokens in HTTP-only cookies (`ss_session`, `ss_locale`)
 - **Validation:** zod schemas in `src/lib/validation.ts`
 - **Icons:** lucide-react; Radix primitives for dialogs/menus/selects
 - **Tests:** Vitest (unit tests for matching, safety, validation, formatting) plus an end-to-end smoke script (`pnpm smoke`)
@@ -98,4 +98,10 @@ End-to-end smoke test: `pnpm build && pnpm smoke`. It starts the production serv
 
 - Brand icons (`public/icons/icon.svg`, `maskable.svg`, PNGs, `src/app/icon.png`) and `public/og-image.png` are generated from `public/icons/mark.svg`.
 - Legal pages (`/legal/*`) and consent (`2026-12-v1`) should be reviewed by Indian counsel before opening public registration.
-- Production SMS (MSG91 / 2Factor / Twilio + TRAI DLT), custom domain DNS, and Play Store / TWA SHA-256 fingerprint (`public/.well-known/assetlinks.json`) require live account credentials.
+- Production SMS (2Factor + TRAI DLT), custom domain DNS, and Play Store / TWA SHA-256 fingerprint (`public/.well-known/assetlinks.json`) require live account credentials.
+
+## Production deployment
+
+Production targets **Hostinger KVM 2 + Coolify** with **Neon PostgreSQL**, **Resend**, **Cloudflare R2** (private profile photos) and **2Factor Business OTP**. The repo includes a standalone `Dockerfile`, a `/api/health` endpoint, automatic `pnpm db:migrate` on container start, `pnpm media:to-r2` for moving existing photos to R2, and `pnpm backup:db` for scheduled `pg_dump` → R2 backups.
+
+See [docs/deploy-hostinger-coolify.md](docs/deploy-hostinger-coolify.md) for the full runbook: Cloudflare DNS, VPS hardening, Coolify setup, environment variables, Neon, R2, Resend, Google OAuth, 2Factor/DLT, backups/monitoring and the cutover checklist.

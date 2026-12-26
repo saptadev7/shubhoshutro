@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { and, eq, or } from "drizzle-orm";
+import { and, eq, inArray, or } from "drizzle-orm";
 import { getDb } from "@/db";
 import {
   connections,
@@ -17,6 +17,7 @@ import {
 } from "@/db/schema";
 import { destroySession, getSessionUser } from "@/lib/auth";
 import { getViewer } from "@/lib/data/access";
+import { deleteObject } from "@/lib/media-storage";
 import { actionError, actionSuccess, type ActionState } from "@/lib/action-state";
 
 export async function updateNotificationPrefsAction(
@@ -55,6 +56,7 @@ export async function deleteAccountAction(
   const profileId = viewer.profile.id;
   const userId = viewer.user.id;
   const now = new Date();
+  const objectKeys: string[] = [];
 
   await db.transaction(async (tx) => {
     await tx
@@ -81,6 +83,15 @@ export async function deleteAccountAction(
       .select({ mediaId: profilePhotos.mediaId })
       .from(profilePhotos)
       .where(eq(profilePhotos.profileId, profileId));
+    if (photos.length > 0) {
+      const mediaRows = await tx
+        .select({ objectKey: mediaObjects.objectKey })
+        .from(mediaObjects)
+        .where(inArray(mediaObjects.id, photos.map((photo) => photo.mediaId)));
+      for (const media of mediaRows) {
+        if (media.objectKey) objectKeys.push(media.objectKey);
+      }
+    }
     await tx.delete(profilePhotos).where(eq(profilePhotos.profileId, profileId));
     for (const photo of photos) {
       await tx.delete(mediaObjects).where(eq(mediaObjects.id, photo.mediaId));
@@ -150,6 +161,10 @@ export async function deleteAccountAction(
       })
       .where(eq(users.id, userId));
   });
+
+  if (objectKeys.length > 0) {
+    await Promise.all(objectKeys.map((key) => deleteObject(key)));
+  }
 
   await destroySession();
   revalidatePath("/", "layout");

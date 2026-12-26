@@ -45,7 +45,7 @@ async function reverseWithNominatim(lat: number, lng: number): Promise<DetectedA
   const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(String(lat))}&lon=${encodeURIComponent(String(lng))}&addressdetails=1&accept-language=en`;
   const res = await fetch(url, {
     headers: {
-      "User-Agent": "Shubhoshutro/1.0 (https://shubhoshutro.in)",
+      "User-Agent": "Shubhoshutro/1.0 (https://shubhasutra.com)",
     },
     signal: AbortSignal.timeout(6000),
   });

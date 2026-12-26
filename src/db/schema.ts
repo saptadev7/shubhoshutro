@@ -299,7 +299,10 @@ export const mediaObjects = pgTable(
       .references(() => users.id, { onDelete: "cascade" }),
     mimeType: text("mime_type").notNull(),
     sizeBytes: integer("size_bytes").notNull(),
-    data: bytea("data").notNull(),
+    /** Bytes stored in Postgres (legacy/local fallback). Null when the object lives in R2. */
+    data: bytea("data"),
+    /** Cloudflare R2 object key. Null for rows stored in Postgres. */
+    objectKey: text("object_key"),
     createdAt: createdAt(),
   },
   (t) => [index("media_owner_idx").on(t.ownerUserId)],

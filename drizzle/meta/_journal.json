@@ -57,6 +57,13 @@
       "when": 1798263132275,
       "tag": "0007_vengeful_maverick",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798268204337,
+      "tag": "0008_lowly_ironclad",
+      "breakpoints": true
     }
   ]
 }

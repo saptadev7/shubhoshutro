@@ -178,8 +178,13 @@ export async function requestOtp(rawPhone: string): Promise<OtpRequestResult> {
 
   const demo = isDemoMode();
   const smsConfigured = isSmsConfigured();
-  // Temporary fallback: when SMS is not configured yet, use demo OTP so the flow works.
-  // Remove this fallback once DLT/SMS provider is configured in production.
+  // Production fails closed when SMS is not configured. The fixed-OTP fallback is
+  // only available in demo mode or when ALLOW_DEMO_OTP_FALLBACK=true is explicitly
+  // set for a controlled staging/QA environment.
+  const allowDemoFallback = process.env.ALLOW_DEMO_OTP_FALLBACK === "true";
+  if (!demo && !smsConfigured && !allowDemoFallback) {
+    return { ok: false, code: "sms_not_configured" };
+  }
   const useDemoOtp = demo || !smsConfigured;
 
   const code = useDemoOtp

@@ -994,7 +994,7 @@ export const en = {
     lastUpdated: "Effective: December 2026 (v1)",
     grievanceTitle: "Grievance Officer",
     grievanceBody:
-      "For privacy, safety or DPDP Act 2023 grievances, contact our Grievance Officer via Help & Safety in the app or email grievance@shubhoshutro.in. Complaints are acknowledged within 24 hours and resolved within 15 days.",
+      "For privacy, safety or DPDP Act 2023 grievances, contact our Grievance Officer via Help & Safety in the app or email grievance@shubhasutra.com. Complaints are acknowledged within 24 hours and resolved within 15 days.",
     backToHome: "Back to home",
   },
 };

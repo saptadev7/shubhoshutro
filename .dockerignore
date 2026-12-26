@@ -1,0 +1,16 @@
+.git
+.gitignore
+.vercel
+.next
+node_modules
+.data
+coverage
+screen-snapshots
+docs
+*.md
+*.log
+*.tsbuildinfo
+next-env.d.ts
+.env*
+Dockerfile
+.dockerignore
