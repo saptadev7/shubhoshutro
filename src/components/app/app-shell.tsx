@@ -77,25 +77,20 @@ function BottomNavLink({
     <Link
       href={href}
       className={cn(
-        "relative flex min-h-[56px] flex-1 flex-col items-center justify-center gap-1 py-1.5 text-[11px] font-semibold leading-none transition-transform active:scale-95",
-        active ? "text-ink" : "text-muted",
+        "relative flex min-h-[56px] flex-1 flex-col items-center justify-center gap-1 py-1.5 text-[11px] font-medium leading-none transition-colors",
+        active ? "text-ink" : "text-muted hover:text-ink",
       )}
       aria-current={active ? "page" : undefined}
     >
-      <span
-        className={cn(
-          "relative flex h-8 w-14 items-center justify-center rounded-full transition-colors",
-          active ? "bg-mustard shadow-[inset_0_0_0_1px_#080808]" : "hover:bg-paper",
-        )}
-      >
-        <Icon className="size-[19px]" strokeWidth={active ? 2.4 : 1.9} aria-hidden />
+      <span className="relative flex h-8 w-10 items-center justify-center">
+        <Icon className="size-[22px]" strokeWidth={active ? 2.2 : 1.8} aria-hidden />
         {badge && badge > 0 ? (
-          <span className="absolute right-1.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full border border-shankha bg-sindoor px-1 text-[9px] font-bold text-white">
+          <span className="absolute -right-1 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-sindoor px-1 text-[9px] font-bold text-white">
             {badge > 9 ? "9+" : badge}
           </span>
         ) : null}
       </span>
-      <span className={cn("truncate max-w-[68px]", active && "font-bold")}>{label}</span>
+      <span className={cn("truncate max-w-[68px]", active ? "font-semibold" : "font-medium")}>{label}</span>
     </Link>
   );
 }
@@ -140,13 +135,13 @@ export function AppShell({
   };
 
   return (
-    <div className="min-h-dvh bg-paper/50">
+    <div className="min-h-dvh bg-[#fafaf8]">
       <Suspense fallback={null}>
         <NavigationProgress />
       </Suspense>
       {/* Desktop sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-68 flex-col border-r border-line bg-shankha lg:flex">
-        <div className="flex h-18 shrink-0 items-center border-b border-line px-6">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-68 flex-col border-r border-black/[0.06] bg-white lg:flex">
+        <div className="flex h-18 shrink-0 items-center border-b border-black/[0.06] px-6">
           <Logo href="/home" variant="dark" className="w-38" />
         </div>
         <nav className="flex-1 overflow-y-auto px-3.5 py-5" aria-label={t.common.menu}>
@@ -223,13 +218,13 @@ export function AppShell({
           </ul>
         </nav>
 
-        <div className="shrink-0 border-t border-line p-3.5">
+        <div className="shrink-0 border-t border-black/[0.06] p-3.5">
           {viewer ? (
             <Link
               href="/profile"
-              className="flex items-center gap-3 rounded-2xl border border-line bg-paper/60 p-3 transition-colors hover:border-ink/40"
+              className="flex items-center gap-3 rounded-xl p-3 transition-colors hover:bg-black/[0.03]"
             >
-              <span className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-line bg-mustard text-sm font-bold text-ink">
+              <span className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-mustard/30 text-sm font-semibold text-ink">
                 {viewer.photoId ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={`/api/media/${viewer.photoId}`} alt="" className="size-full object-cover" />
@@ -263,38 +258,34 @@ export function AppShell({
       </aside>
 
       {/* Mobile header */}
-      <header className="sticky top-0 z-30 flex min-h-14 items-center justify-between gap-3 border-b border-line bg-shankha/95 px-4 pt-[env(safe-area-inset-top)] backdrop-blur-md lg:hidden">
+      <header className="sticky top-0 z-30 flex min-h-14 items-center justify-between gap-3 border-b border-black/[0.06] bg-white/95 px-4 pt-[env(safe-area-inset-top)] backdrop-blur-md lg:hidden">
         <Link href="/home" className="flex min-h-11 items-center gap-2" aria-label={t.brand.name}>
           <BrandMark className="size-8" />
           <span className="font-editorial text-[19px] font-bold leading-none text-ink">{t.brand.name}</span>
         </Link>
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1">
           <LanguageSwitcher />
           <Link
             href="/shortlist"
             aria-label={t.nav.shortlist}
             className={cn(
-              "flex size-10 items-center justify-center rounded-full border transition-colors active:scale-95",
-              isActive("/shortlist")
-                ? "border-ink bg-mustard text-ink"
-                : "border-line bg-paper text-ink hover:border-ink/40",
+              "flex size-10 items-center justify-center rounded-full transition-colors",
+              isActive("/shortlist") ? "bg-mustard/20 text-ink" : "text-ink hover:bg-black/[0.04]",
             )}
           >
-            <Bookmark className="size-[18px]" aria-hidden />
+            <Bookmark className="size-[20px]" aria-hidden />
           </Link>
           <Link
             href="/notifications"
             aria-label={t.nav.notifications}
             className={cn(
-              "relative flex size-10 items-center justify-center rounded-full border transition-colors active:scale-95",
-              isActive("/notifications")
-                ? "border-ink bg-mustard text-ink"
-                : "border-line bg-paper text-ink hover:border-ink/40",
+              "relative flex size-10 items-center justify-center rounded-full transition-colors",
+              isActive("/notifications") ? "bg-mustard/20 text-ink" : "text-ink hover:bg-black/[0.04]",
             )}
           >
-            <Bell className="size-[18px]" aria-hidden />
+            <Bell className="size-[20px]" aria-hidden />
             {counts.notifications > 0 ? (
-              <span className="absolute -right-0.5 -top-0.5 flex size-4 items-center justify-center rounded-full border border-shankha bg-sindoor text-[9px] font-bold text-white">
+              <span className="absolute right-1 top-1 flex size-4 items-center justify-center rounded-full bg-sindoor text-[9px] font-bold text-white">
                 {counts.notifications > 9 ? "9+" : counts.notifications}
               </span>
             ) : null}
@@ -310,7 +301,7 @@ export function AppShell({
 
       {/* Mobile bottom nav */}
       <nav
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-shankha/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-black/[0.06] bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
         aria-label={t.common.menu}
       >
         <div className="mx-auto flex max-w-lg items-stretch px-1.5">
@@ -329,7 +320,7 @@ export function QuickIconLink({ href, label, icon: Icon }: { href: string; label
   return (
     <Link
       href={href}
-      className="flex items-center gap-2 rounded-full border border-line bg-shankha px-3.5 py-2 text-xs font-semibold text-ink transition-colors hover:border-ink"
+      className="flex items-center gap-2 rounded-full bg-black/[0.04] px-3.5 py-2 text-xs font-medium text-ink transition-colors hover:bg-black/[0.07]"
     >
       <Icon className="size-3.5" aria-hidden />
       {label}

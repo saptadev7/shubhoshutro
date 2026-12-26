@@ -23,8 +23,8 @@
   --font-serif: var(--font-noto-serif-bengali), Georgia, "Times New Roman", serif;
   --font-editorial: var(--font-noto-serif-bengali), Georgia, "Times New Roman", serif;
 
-  --shadow-lift: 0 18px 44px -24px rgb(8 8 8 / 0.28);
-  --shadow-card: 0 1px 0 0 rgb(8 8 8 / 0.04);
+  --shadow-lift: 0 8px 24px -12px rgb(8 8 8 / 0.18);
+  --shadow-card: 0 1px 3px rgb(8 8 8 / 0.06), 0 1px 2px rgb(8 8 8 / 0.04);
 }
 
 html {

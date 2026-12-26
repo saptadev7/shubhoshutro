@@ -8,7 +8,7 @@ export function Card({
 }: React.HTMLAttributes<HTMLElement> & { as?: React.ElementType }) {
   return (
     <Comp
-      className={cn("rounded-2xl border border-line bg-shankha shadow-[var(--shadow-card)]", className)}
+      className={cn("rounded-2xl border border-black/[0.06] bg-white shadow-[0_1px_3px_rgba(0,0,0,0.06),0_1px_2px_rgba(0,0,0,0.04)]", className)}
       {...props}
     />
   );
@@ -98,14 +98,14 @@ export function AppSection({
   children: React.ReactNode;
 }) {
   return (
-    <section className={cn("border-t-2 border-ink pt-2", className)}>
+    <section className={cn("pt-2", className)}>
       {title ? (
-        <div className="mb-1 flex items-center justify-between gap-3 pt-1.5">
-          <h2 className="text-[17px] font-bold tracking-tight text-ink">{title}</h2>
+        <div className="mb-2 flex items-center justify-between gap-3">
+          <h2 className="text-[17px] font-semibold tracking-tight text-ink">{title}</h2>
           {action}
         </div>
       ) : null}
-      <div className="divide-y divide-line">{children}</div>
+      <div className="divide-y divide-black/[0.06]">{children}</div>
     </section>
   );
 }

@@ -656,7 +656,7 @@ if (key === "family") {
   const prefMaxHeightIn = cmToTotalInches(payload.preferences.maxHeightCm, 73);
 
   return (
-    <div className={cn("min-h-dvh bg-shankha sm:bg-paper/60", embedded && "min-h-0 bg-transparent")}>
+    <div className={cn("min-h-dvh bg-mustard", embedded && "min-h-0 bg-transparent")}>
       {/* App-style minimal top bar + segmented progress */}
       <header
         className={cn(

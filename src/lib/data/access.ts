@@ -99,12 +99,11 @@ export function hasCompletedOnboarding(
   return Boolean(profile?.onboardingCompletedAt);
 }
 
-/** Returns the viewer only when onboarding is finished and the mobile number is verified. */
+/** Returns the viewer only when onboarding is finished. Phone verification is non-blocking. */
 export async function getCompletedViewer(): Promise<ViewerContext | null> {
   const viewer = await getViewer();
   if (!viewer) return null;
   if (!hasCompletedOnboarding(viewer.profile)) return null;
-  if (!viewer.user.phoneVerifiedAt) return null;
   return viewer;
 }
 
@@ -116,21 +115,19 @@ export async function requireUser(): Promise<SessionUser> {
 
 /**
  * Gate for every post-onboarding member surface.
- * - No profile or onboarding not finished -> /onboarding (never the OTP screen).
- * - Onboarding finished but phone unverified -> /onboarding?step=verify-mobile.
+ * - No profile or onboarding not finished -> /onboarding.
+ * - Onboarding finished -> allow into main app (phone verification is optional).
  */
 export async function requireViewer(): Promise<ViewerContext> {
-  const user = await requireUser();
+  await requireUser();
   const viewer = await getViewer();
   if (!viewer || !hasCompletedOnboarding(viewer.profile)) redirect("/onboarding");
-  if (!user.phoneVerifiedAt) redirect("/onboarding?step=verify-mobile");
   return viewer;
 }
 
 export async function requireAdmin(): Promise<SessionUser> {
   const user = await requireUser();
   if (user.role !== "admin" && user.role !== "moderator") redirect("/home");
-  if (!user.phoneVerifiedAt) redirect("/onboarding?step=verify-mobile");
   return user;
 }
 

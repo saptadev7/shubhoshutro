@@ -2,7 +2,6 @@
 import { getSessionUser } from "@/lib/auth";
 import { getActiveLocations, getViewer } from "@/lib/data/access";
 import { OnboardingWizard } from "@/components/onboarding/onboarding-wizard";
-import { MobileVerificationStep } from "@/components/app/mobile-verification-step";
 
 export const metadata = { title: "Create your profile" };
 
@@ -12,7 +11,7 @@ export default async function OnboardingPage({
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
   const sp = await searchParams;
-  const requestedVerify = sp.step === "verify-mobile";
+  void sp; // reserved for future use
 
   const user = await getSessionUser();
   if (!user) redirect("/login");
@@ -21,18 +20,8 @@ export default async function OnboardingPage({
   const viewer = await getViewer();
   const onboardingCompleted = Boolean(viewer?.profile.onboardingCompletedAt);
 
-  // Existing members who already finished onboarding go straight to the app once verified.
-  if (onboardingCompleted && user.phoneVerifiedAt) redirect("/home");
-
-  // Mobile verification is the final step and is shown ONLY after onboarding is complete.
-  // While onboarding is still in progress, `?step=verify-mobile` is ignored.
-  if (onboardingCompleted && (!user.phoneVerifiedAt || requestedVerify)) {
-    return (
-      <div className="min-h-dvh bg-mustard">
-        <MobileVerificationStep initialPhone={user.phone} />
-      </div>
-    );
-  }
+  // Existing members who already finished onboarding go straight to the main app.
+  if (onboardingCompleted) redirect("/home");
 
   // If user somehow lands here with phone verified but no profile, continue onboarding.
   const locations = await getActiveLocations();
@@ -129,7 +118,7 @@ export default async function OnboardingPage({
       profileId={profileId}
       isResume={Boolean(viewer)}
       rejectionReason={viewer?.profile.rejectionReason ?? null}
-      afterSaveHref={user.phoneVerifiedAt ? "/home" : "/onboarding?step=verify-mobile"}
+      afterSaveHref="/home"
     />
   );
 }
