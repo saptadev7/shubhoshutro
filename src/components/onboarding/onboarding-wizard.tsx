@@ -169,7 +169,7 @@ function emptyPayload(): InitialProfile {
     gender: "female",
     heightCm: 165,
     maritalStatus: "never_married",
-    community: "",
+    community: "Bengali Hindu",
     caste: null,
     about: "",
     livesInKolkata: false,
@@ -380,6 +380,10 @@ export function OnboardingWizard({
   const ageTooYoung = dobAge !== null && dobAge < requiredMinAge;
 
   const validateStep = (key: StepKey): boolean => {
+    // defaults for platform-fixed fields
+    if (!payload.religion?.trim()) (payload as any).religion = "Hindu";
+    if (!payload.motherTongue?.trim()) (payload as any).motherTongue = "Bengali";
+    if (!payload.community?.trim()) (payload as any).community = "Bengali Hindu";
     const nextErrors: Record<string, string> = {};
     if (key === "gate_hindu") {
       if (isHindu !== true) {
