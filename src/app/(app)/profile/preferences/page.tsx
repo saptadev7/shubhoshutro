@@ -47,6 +47,34 @@ export default async function PreferencesPage() {
         <p>{t.preferences.note}</p>
       </div>
 
+      <div className="mb-5">
+        <Card className="p-5 sm:p-6">
+          <FormSection
+            title={isBn ? "কঠোর পছন্দ" : "Strict preferences"}
+            description={
+              isBn
+                ? "আপনার পছন্দগুলো কীভাবে প্রোফাইল দেখানোকে প্রভাবিত করবে তা আপনি নিয়ন্ত্রণ করুন।"
+                : "Control how your saved preferences affect which profiles you see."
+            }
+          >
+            <Checkbox
+              name="strictPreferences"
+              defaultChecked={Boolean(prefs.strictPreferences)}
+              label={
+                isBn
+                  ? "শুধু আমার পছন্দের সাথে মেলে এমন সদস্যদের দেখান"
+                  : "Only show members matching my preferences"
+              }
+              description={
+                isBn
+                  ? "চালু করলে আপনার নির্বাচিত শিক্ষা, পেশা, খাদ্যাভ্যাস, জাতি ও পছন্দের এলাকার শর্ত পূরণ না করা প্রোফাইল লুকানো হবে, ফলে কম প্রোফাইল দেখা যাবে। খালি রাখা পছন্দ কাউকে বাদ দেয় না। আপনি যেকোনো সময় এটি বন্ধ করতে পারবেন। বয়স, বৈবাহিক অবস্থা, উচ্চতা ও কলকাতায় বসবাসের শর্ত সবসময় প্রযোজ্য।"
+                  : "When on, profiles that do not meet your selected education, occupation, diet, caste and preferred-area preferences are hidden, so you will see fewer profiles. Empty preferences never exclude anyone. You can turn this off at any time. Age, marital status, height and Kolkata settlement requirements always apply."
+              }
+            />
+          </FormSection>
+        </Card>
+      </div>
+
       <ActionForm action={savePreferencesAction} messages={messages}>
         <div className="space-y-5">
           <Card className="p-5 sm:p-6">

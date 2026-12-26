@@ -56,9 +56,9 @@ export const preferencesSchema = z
     educationLevels: z.array(z.enum(EDUCATION_LEVELS)).max(10),
     occupations: z.array(z.string().trim().min(1).max(60)).max(20),
     preferredAreaIds: z.array(z.string().min(1)).max(250),
+    strictPreferences: z.boolean().default(false),
     settlementRequired: z.boolean(),
     dietPreferences: z.array(z.enum(DIETS)).max(10),
-    communityPreferences: z.array(z.string().trim().min(1).max(60)).max(20).default([]),
     castePreferences: z.array(z.enum(CASTE_PREFERENCES as unknown as [string, ...string[]])).max(30).default([]),
     familyExpectations: z.string().trim().max(800).default(""),
     otherExpectations: z.string().trim().max(800).default(""),
@@ -226,14 +226,9 @@ export function parsePreferencesFromForm(formData: FormData): PreferencesData | 
         .filter(Boolean),
     ),
     preferredAreaIds: getAll("preferredAreaIds"),
+    strictPreferences: formData.get("strictPreferences") === "on",
     settlementRequired: formData.get("settlementRequired") === "on",
     dietPreferences: getAll("dietPreferences"),
-    communityPreferences: getAll("communityPreferences").flatMap((value) =>
-      value
-        .split(",")
-        .map((part) => part.trim())
-        .filter(Boolean),
-    ),
     castePreferences: getAll("castePreferences"),
     familyExpectations: get("familyExpectations").trim(),
     otherExpectations: get("otherExpectations").trim(),

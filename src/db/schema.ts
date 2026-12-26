@@ -299,8 +299,11 @@ export const profilePreferences = pgTable("profile_preferences", {
   educationLevels: jsonb("education_levels").$type<EducationLevel[]>().default([]).notNull(),
   occupations: jsonb("occupations").$type<string[]>().default([]).notNull(),
   preferredAreaIds: jsonb("preferred_area_ids").$type<string[]>().default([]).notNull(),
+  /** When true, saved education/occupation/diet/caste/preferred-area preferences become hard filters. */
+  strictPreferences: boolean("strict_preferences").default(false).notNull(),
   settlementRequired: boolean("settlement_required").default(true).notNull(),
   dietPreferences: jsonb("diet_preferences").$type<Diet[]>().default([]).notNull(),
+  /** Deprecated: no longer collected or evaluated. Kept only to preserve existing stored data. */
   communityPreferences: jsonb("community_preferences").$type<string[]>().default([]).notNull(),
   castePreferences: jsonb("caste_preferences").$type<string[]>().default([]).notNull(),
   familyExpectations: text("family_expectations").default("").notNull(),

@@ -57,7 +57,7 @@ import {
 } from "@/app/actions/interests";
 import { getAllLocations, getViewer, locationLabel, toMatchProfile, viewerDiscoveryParty } from "@/lib/data/access";
 import { computeCompatibility, passesVisibilityFilters, type MatchReason } from "@/lib/domain/matching";
-import { canDiscover, isIdentityVerified } from "@/lib/domain/verification";
+import { isIdentityVerified, canDiscover } from "@/lib/domain/verification";
 import { calculateAge, formatDate, formatHeight } from "@/lib/format";
 import { getI18n } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -111,9 +111,17 @@ export default async function ProfileDetailPage({
     </div>
   );
 
+  // Direct-link access gate for non-owners, non-staff: intrinsic profile state,
+  // the two-way audience rule, and block/hide relationships.
   if (!isOwn && !isStaff) {
-    if (target.status !== "approved" || target.visibility === "hidden") return unavailable;
-    // Two-way audience rule: an explicit visibility preference on either side can hide this profile.
+    if (
+      target.status !== "approved" ||
+      target.visibility === "hidden" ||
+      target.availability !== "actively_looking"
+    ) {
+      return unavailable;
+    }
+    // Two-way audience rule: an explicit audience choice on either side can hide this profile.
     const audienceAllowed = canDiscover(
       viewerDiscoveryParty(viewer),
       {
@@ -136,7 +144,12 @@ export default async function ProfileDetailPage({
       db
         .select({ profileId: hiddenProfiles.profileId })
         .from(hiddenProfiles)
-        .where(and(eq(hiddenProfiles.profileId, viewer.profile.id), eq(hiddenProfiles.hiddenProfileId, target.id)))
+        .where(
+          or(
+            and(eq(hiddenProfiles.profileId, viewer.profile.id), eq(hiddenProfiles.hiddenProfileId, target.id)),
+            and(eq(hiddenProfiles.profileId, target.id), eq(hiddenProfiles.hiddenProfileId, viewer.profile.id)),
+          ),
+        )
         .limit(1),
     ]);
     if (blockRows.length > 0 || hiddenRows.length > 0) return unavailable;

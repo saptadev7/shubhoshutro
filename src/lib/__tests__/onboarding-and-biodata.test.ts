@@ -94,7 +94,7 @@ function prefsFixture(overrides: Record<string, unknown> = {}): PrefsRecord {
     preferredAreaIds: ["loc-1"],
     settlementRequired: true,
     dietPreferences: ["vegetarian"],
-    communityPreferences: ["Kayastha"],
+
     castePreferences: ["kayastha"],
     familyExpectations: "Close family bonds.",
     otherExpectations: "Kind and honest.",

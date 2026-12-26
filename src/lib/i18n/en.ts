@@ -248,7 +248,7 @@ export const en = {
     preferredAreaIds: "Preferred areas",
     settlementRequired: "Must be willing to settle in Kolkata",
     dietPreferences: "Dietary preferences",
-    communityPreferences: "Community preferences",
+
     familyExpectations: "Family expectations",
     otherExpectations: "Other expectations",
   },

@@ -249,7 +249,7 @@ export const bn: Dictionary = {
     preferredAreaIds: "পছন্দের এলাকা",
     settlementRequired: "কলকাতায় সংসার গড়তে রাজি হতে হবে",
     dietPreferences: "খাদ্যাভ্যাসের পছন্দ",
-    communityPreferences: "সমাজের পছন্দ",
+
     familyExpectations: "পরিবার সম্পর্কে প্রত্যাশা",
     otherExpectations: "অন্যান্য প্রত্যাশা",
   },

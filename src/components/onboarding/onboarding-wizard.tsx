@@ -55,9 +55,9 @@ type InitialPreferences = {
   educationLevels: import("@/lib/domain/constants").EducationLevel[];
   occupations: string[];
   preferredAreaIds: string[];
+  strictPreferences: boolean;
   settlementRequired: boolean;
   dietPreferences: import("@/lib/domain/constants").Diet[];
-  communityPreferences: string[];
   castePreferences: string[];
   familyExpectations: string;
   otherExpectations: string;
@@ -220,9 +220,9 @@ function emptyPayload(): InitialProfile {
       educationLevels: [],
       occupations: [],
       preferredAreaIds: [],
+      strictPreferences: false,
       settlementRequired: true,
       dietPreferences: [],
-      communityPreferences: [],
       castePreferences: ["any"],
       familyExpectations: "",
       otherExpectations: "",
@@ -244,6 +244,7 @@ function sanitizeInitial(initial: InitialProfile | null): InitialProfile {
       maxAge: Math.max(18, Math.min(70, initial.preferences.maxAge || 34)),
       minHeightCm: initial.preferences.minHeightCm ?? 152,
       maxHeightCm: initial.preferences.maxHeightCm ?? 188,
+      strictPreferences: Boolean(initial.preferences.strictPreferences),
       castePreferences:
         initial.preferences.castePreferences?.length > 0
           ? initial.preferences.castePreferences
@@ -513,7 +514,6 @@ export function OnboardingWizard({
     horoscopeVisible: effectiveHoroscopeVisible,
     preferences: {
       ...payload.preferences,
-      communityPreferences: [],
       castePreferences: payload.preferences.castePreferences ?? ["any"],
     },
   });

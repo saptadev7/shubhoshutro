@@ -1,0 +1,1 @@
+ALTER TABLE "profile_preferences" ADD COLUMN "strict_preferences" boolean DEFAULT false NOT NULL;

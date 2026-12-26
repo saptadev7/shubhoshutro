@@ -16,7 +16,8 @@ import {
 } from "@/db/schema";
 import { getSessionUser, type SessionUser } from "@/lib/auth";
 import type { DiscoveryAudience, IdentityVerificationStatus, KolkataZone, ManagerPermission } from "@/lib/domain/constants";
-import { computeCompatibility, type Compatibility, type MatchPreferences, type MatchProfile } from "@/lib/domain/matching";
+import { evaluateCandidate } from "@/lib/domain/discovery";
+import { type Compatibility, type MatchPreferences, type MatchProfile } from "@/lib/domain/matching";
 import { canDiscover, isIdentityVerified, type DiscoveryParty } from "@/lib/domain/verification";
 
 export type ProfileRow = typeof profiles.$inferSelect;
@@ -41,6 +42,7 @@ export const defaultPreferences = (profileId: string): PrefRow => ({
   educationLevels: [],
   occupations: [],
   preferredAreaIds: [],
+  strictPreferences: false,
   settlementRequired: true,
   dietPreferences: [],
   castePreferences: [],
@@ -204,17 +206,17 @@ export function toMatchPreferences(prefs: PrefRow): MatchPreferences {
     educationLevels: prefs.educationLevels,
     occupations: prefs.occupations,
     preferredAreaIds: prefs.preferredAreaIds,
+    strictPreferences: prefs.strictPreferences ?? false,
     settlementRequired: prefs.settlementRequired,
     dietPreferences: prefs.dietPreferences,
     castePreferences: prefs.castePreferences ?? [],
-    communityPreferences: prefs.communityPreferences,
   };
 }
 
 export function toMatchProfile(
   profile: ProfileRow,
   prefs: PrefRow,
-  location: Pick<LocationRow, "zone"> | null,
+  location: Pick<LocationRow, "zone" | "name" | "nameBn"> | null,
 ): MatchProfile {
   return {
     profileId: profile.id,
@@ -222,9 +224,11 @@ export function toMatchProfile(
     dateOfBirth: profile.dateOfBirth,
     maritalStatus: profile.maritalStatus,
     status: profile.status,
+    availability: profile.availability,
     visibility: profile.visibility,
     livesInKolkata: profile.livesInKolkata,
     willingToSettleInKolkata: profile.willingToSettleInKolkata,
+    settlementIntention: profile.settlementIntention,
     settlementTimeline: profile.settlementTimeline,
     zone: (location?.zone as KolkataZone | undefined) ?? null,
     currentLocalityId: profile.currentLocalityId,
@@ -238,6 +242,21 @@ export function toMatchProfile(
     drinking: profile.drinking,
     heightCm: profile.heightCm,
     preferences: toMatchPreferences(prefs),
+    displayName: profile.displayName,
+    about: profile.about,
+    employer: profile.employer,
+    institution: profile.institution,
+    interests: profile.interests,
+    currentCity: profile.currentCity,
+    locationName: location?.name ?? null,
+    locationNameBn: location?.nameBn ?? null,
+    employmentType: profile.employmentType,
+    familyType: profile.familyType,
+    createdAt: profile.createdAt,
+    lastActiveAt: profile.lastActiveAt,
+    completeness: profile.completeness,
+    hasPhoto: false,
+    verified: false,
   };
 }
 
@@ -352,6 +371,13 @@ export async function canPartyDiscoverProfile(
 ): Promise<boolean> {
   const subject = await getDiscoverySubject(targetProfileId);
   if (!subject) return false;
+  if (
+    subject.profile.status !== "approved" ||
+    subject.profile.visibility === "hidden" ||
+    subject.profile.availability !== "actively_looking"
+  ) {
+    return false;
+  }
   return canDiscover(viewerParty, subject.party);
 }
 
@@ -403,7 +429,7 @@ export type ViewerMatchInput = {
   party: DiscoveryParty;
 };
 
-export const getCandidatePool = cache(async (viewer: ViewerMatchInput): Promise<CandidateRecord[]> => {
+export const getCandidatePool = cache(async (viewer: ViewerMatchInput): Promise<RankedCandidate[]> => {
   const db = await getDb();
   const excluded = await getExcludedProfileIds(viewer.profileId);
   const rows = await db
@@ -438,7 +464,8 @@ export const getCandidatePool = cache(async (viewer: ViewerMatchInput): Promise<
       ),
     );
 
-  const candidates: CandidateRecord[] = [];
+  const today = new Date();
+  const candidates: (CandidateRecord & { compatibility: Compatibility })[] = [];
   for (const row of rows) {
     if (excluded.has(row.profile.id)) continue;
     const candidateParty = toDiscoveryParty(row.profile, {
@@ -447,16 +474,37 @@ export const getCandidatePool = cache(async (viewer: ViewerMatchInput): Promise<
     });
     if (!canDiscover(viewer.party, candidateParty)) continue;
     const match = toMatchProfile(row.profile, row.prefs, row.location);
-    const compatibility = computeCompatibility(viewer.match, match);
-    if (!compatibility.eligible) continue;
+    match.verified = candidateParty.verified;
+
+    // Canonical list-mode evaluation: access/hidden gates, mutual eligibility,
+    // strict preferences, restricted visibility removal and (later) session filters.
+    const evaluation = evaluateCandidate(viewer.match, match, {
+      mode: "list",
+      today,
+      blocked: false,
+      hiddenByViewer: false,
+      audienceAllowed: true,
+    });
+    if (!evaluation.visible) continue;
+
     candidates.push({
       profile: row.profile,
       prefs: row.prefs,
       location: row.location,
       match,
+      compatibility: {
+        eligible: evaluation.eligible,
+        score: evaluation.score,
+        reasons: evaluation.reasons,
+      },
     });
   }
-  return candidates;
+
+  const decorated = await decorateRankedCandidates(viewer.profileId, candidates);
+  for (const candidate of decorated) {
+    candidate.match.hasPhoto = candidate.photoCount > 0;
+  }
+  return decorated;
 });
 
 export type RankedCandidate = CandidateRecord & {

@@ -1,6 +1,9 @@
 import type {
+  AvailabilityStatus,
   Diet,
   EducationLevel,
+  EmploymentType,
+  FamilyType,
   Gender,
   Habit,
   KolkataZone,
@@ -21,9 +24,13 @@ export type MatchPreferences = {
   educationLevels: EducationLevel[];
   occupations: string[];
   preferredAreaIds: string[];
+  /**
+   * Opt-in: when true, selected education, occupation, diet, caste and
+   * preferred-area preferences become hard eligibility gates. Defaults to false.
+   */
+  strictPreferences?: boolean;
   settlementRequired: boolean;
   dietPreferences: Diet[];
-  communityPreferences: string[];
   castePreferences: string[];
 };
 
@@ -33,6 +40,7 @@ export type MatchProfile = {
   dateOfBirth: string;
   maritalStatus: MaritalStatus;
   status: ProfileStatus;
+  availability?: AvailabilityStatus;
   visibility: ProfileVisibility;
   livesInKolkata: boolean;
   willingToSettleInKolkata: boolean;
@@ -50,6 +58,24 @@ export type MatchProfile = {
   drinking: Habit | null;
   heightCm: number | null;
   preferences: MatchPreferences;
+
+  // Optional discovery attributes. Eligibility/scoring works without them;
+  // Discover filters and ranking use them when present.
+  displayName?: string;
+  about?: string;
+  employer?: string | null;
+  institution?: string | null;
+  interests?: string[];
+  currentCity?: string | null;
+  locationName?: string | null;
+  locationNameBn?: string | null;
+  employmentType?: EmploymentType | null;
+  familyType?: FamilyType | null;
+  createdAt?: Date;
+  lastActiveAt?: Date;
+  completeness?: number;
+  hasPhoto?: boolean;
+  verified?: boolean;
 };
 
 export type MatchReason =
@@ -156,6 +182,42 @@ function agePreferenceMatches(viewer: MatchProfile, candidate: MatchProfile, tod
   );
 }
 
+/** Viewer's preferred height range applied to a candidate. Missing candidate height passes. */
+function heightMatches(profile: MatchProfile, prefs: MatchPreferences): boolean {
+  if (profile.heightCm === null) return true;
+  if (prefs.minHeightCm !== null && profile.heightCm < prefs.minHeightCm) return false;
+  if (prefs.maxHeightCm !== null && profile.heightCm > prefs.maxHeightCm) return false;
+  return true;
+}
+
+function dietMatches(profile: MatchProfile, prefs: MatchPreferences): boolean {
+  if (prefs.dietPreferences.length === 0) return true;
+  return profile.diet !== null && prefs.dietPreferences.includes(profile.diet);
+}
+
+/** Preferred areas are hard only when non-empty and require a matching settlement area on the other side. */
+function preferredAreasMatch(profile: MatchProfile, prefs: MatchPreferences): boolean {
+  if (prefs.preferredAreaIds.length === 0) return true;
+  return profile.settlementAreaIds.some((areaId) => prefs.preferredAreaIds.includes(areaId));
+}
+
+/**
+ * Opt-in strict preference gates (viewer-side). Every empty preference passes;
+ * only non-empty selected preferences restrict the pool.
+ */
+export function strictPreferencesMatch(
+  viewer: MatchPreferences,
+  candidate: MatchProfile,
+): boolean {
+  if (!viewer.strictPreferences) return true;
+  if (!educationMatches(candidate, viewer)) return false;
+  if (!occupationMatches(candidate, viewer)) return false;
+  if (!dietMatches(candidate, viewer)) return false;
+  if (!casteMatches(candidate, viewer)) return false;
+  if (!preferredAreasMatch(candidate, viewer)) return false;
+  return true;
+}
+
 /**
  * Hard eligibility for recommendation and search. Blocks, hides, suspended users,
  * and self-exclusion are applied by the data layer before this function is called.
@@ -169,21 +231,26 @@ export function checkEligibility(
   if (viewer.gender === candidate.gender) return false;
   if (candidate.status !== "approved") return false;
   if (candidate.visibility === "hidden") return false;
+  if (candidate.availability && candidate.availability !== "actively_looking") return false;
   if (!agePreferenceMatches(viewer, candidate, today)) return false;
   if (!viewer.preferences.maritalStatuses.includes(candidate.maritalStatus)) return false;
   if (!candidate.preferences.maritalStatuses.includes(viewer.maritalStatus)) return false;
   if (viewer.preferences.settlementRequired && !hasKolkataPlan(candidate)) return false;
   if (candidate.preferences.settlementRequired && !hasKolkataPlan(viewer)) return false;
-  if (viewer.preferences.minHeightCm && candidate.heightCm && candidate.heightCm < viewer.preferences.minHeightCm)
-    return false;
-  if (viewer.preferences.maxHeightCm && candidate.heightCm && candidate.heightCm > viewer.preferences.maxHeightCm)
-    return false;
+  if (!heightMatches(candidate, viewer.preferences)) return false;
+  if (!strictPreferencesMatch(viewer.preferences, candidate)) return false;
   return true;
 }
 
 /**
  * Used when a profile has "restricted" visibility: only members who satisfy the
- * owner's stated preferences may open the full profile.
+ * owner's own saved hard-preference rules may open the full profile.
+ *
+ * Always hard: age range, marital status, Kolkata settlement requirement and
+ * viewer's preferred height range (missing viewer height passes).
+ * Strict-only: education, occupation, diet, caste and preferred areas are applied
+ * only when the owner enabled strict preferences on their own profile. The viewer's
+ * own strict-preference toggle is irrelevant here.
  */
 export function passesVisibilityFilters(owner: MatchProfile, viewer: MatchProfile): boolean {
   if (owner.visibility === "visible") return true;
@@ -192,10 +259,14 @@ export function passesVisibilityFilters(owner: MatchProfile, viewer: MatchProfil
   if (!inAgeRange(calculateAge(viewer.dateOfBirth), prefs)) return false;
   if (!prefs.maritalStatuses.includes(viewer.maritalStatus)) return false;
   if (prefs.settlementRequired && !hasKolkataPlan(viewer)) return false;
-  if (!educationMatches(viewer, prefs)) return false;
-  if (!occupationMatches(viewer, prefs)) return false;
-  if (prefs.dietPreferences.length > 0 && (!viewer.diet || !prefs.dietPreferences.includes(viewer.diet)))
-    return false;
+  if (!heightMatches(viewer, prefs)) return false;
+  if (prefs.strictPreferences) {
+    if (!educationMatches(viewer, prefs)) return false;
+    if (!occupationMatches(viewer, prefs)) return false;
+    if (!dietMatches(viewer, prefs)) return false;
+    if (!casteMatches(viewer, prefs)) return false;
+    if (!preferredAreasMatch(viewer, prefs)) return false;
+  }
   return true;
 }
 

@@ -3,6 +3,7 @@ import { and, eq, or } from "drizzle-orm";
 import { getDb } from "@/db";
 import {
   blocks,
+  hiddenProfiles,
   locations,
   mediaObjects,
   profilePhotos,
@@ -55,7 +56,8 @@ export async function GET(_request: Request, context: RouteContext) {
   } else if (
     row.photo.status === "approved" &&
     row.profile.status === "approved" &&
-    row.profile.visibility !== "hidden"
+    row.profile.visibility !== "hidden" &&
+    row.profile.availability === "actively_looking"
   ) {
     const ownRows = await db
       .select()
@@ -63,6 +65,15 @@ export async function GET(_request: Request, context: RouteContext) {
       .where(eq(profiles.userId, user.id))
       .limit(1);
     const own = ownRows[0];
+    let isHiddenByViewer = false;
+    if (own) {
+      const hiddenRows = await db
+        .select({ profileId: hiddenProfiles.profileId })
+        .from(hiddenProfiles)
+        .where(and(eq(hiddenProfiles.profileId, own.id), eq(hiddenProfiles.hiddenProfileId, row.profile.id)))
+        .limit(1);
+      isHiddenByViewer = hiddenRows.length > 0;
+    }
 
     // Two-way audience rule: an explicit visibility preference on either side hides this photo.
     const viewerParty = own
@@ -122,7 +133,7 @@ export async function GET(_request: Request, context: RouteContext) {
       passesVisibility = passesVisibilityFilters(ownerMatch, viewerMatch);
     }
 
-    if (audienceAllowed && !isBlocked && passesVisibility) {
+    if (audienceAllowed && !isBlocked && !isHiddenByViewer && passesVisibility) {
       if (row.profile.photoVisibility === "all") {
         allowed = true;
       } else if (row.profile.photoVisibility === "connections") {

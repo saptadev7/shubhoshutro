@@ -6,6 +6,7 @@ import { getDb } from "@/db";
 import { savedSearches } from "@/db/schema";
 import { getViewer } from "@/lib/data/access";
 import { actionError, actionSuccess, type ActionState } from "@/lib/action-state";
+import { sanitizeSavedSearchParams } from "@/lib/domain/discovery";
 
 export async function saveSearchAction(
   _prevState: ActionState,
@@ -21,13 +22,7 @@ export async function saveSearchAction(
   let params: Record<string, string> = {};
   try {
     const parsed = JSON.parse(rawParams);
-    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-      for (const [key, value] of Object.entries(parsed)) {
-        if (typeof value === "string" && key.length <= 20 && value.length <= 120) {
-          params[key] = value;
-        }
-      }
-    }
+    params = sanitizeSavedSearchParams(parsed);
   } catch {
     params = {};
   }

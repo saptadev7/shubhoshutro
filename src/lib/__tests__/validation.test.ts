@@ -35,9 +35,9 @@ describe("preferencesSchema", () => {
     educationLevels: [],
     occupations: [],
     preferredAreaIds: [],
+    strictPreferences: false,
     settlementRequired: true,
     dietPreferences: [],
-    communityPreferences: [],
     castePreferences: [],
     familyExpectations: "",
     otherExpectations: "",
@@ -76,7 +76,6 @@ describe("parsePreferencesFromForm", () => {
     form.append("preferredAreaIds", "loc-2");
     form.set("settlementRequired", "on");
     form.append("dietPreferences", "vegetarian");
-    form.append("communityPreferences", "Kayastha, Baidya");
     form.set("familyExpectations", "  We value time together.  ");
     form.set("otherExpectations", "");
 
@@ -92,7 +91,6 @@ describe("parsePreferencesFromForm", () => {
     expect(parsed!.preferredAreaIds).toEqual(["loc-1", "loc-2"]);
     expect(parsed!.settlementRequired).toBe(true);
     expect(parsed!.dietPreferences).toEqual(["vegetarian"]);
-    expect(parsed!.communityPreferences).toEqual(["Kayastha", "Baidya"]);
     expect(parsed!.familyExpectations).toBe("We value time together.");
   });
 
@@ -171,9 +169,10 @@ describe("profilePayloadSchema + validateProfileForReview", () => {
         educationLevels: ["bachelor"],
         occupations: [],
         preferredAreaIds: ["loc-salt-lake"],
+        strictPreferences: false,
         settlementRequired: true,
         dietPreferences: ["vegetarian"],
-        communityPreferences: [],
+    
         castePreferences: [],
         familyExpectations: "",
         otherExpectations: "",

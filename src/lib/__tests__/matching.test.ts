@@ -24,7 +24,7 @@ function prefs(overrides: Partial<MatchPreferences> = {}): MatchPreferences {
     preferredAreaIds: [],
     settlementRequired: false,
     dietPreferences: [],
-    communityPreferences: [],
+
     castePreferences: [],
     ...overrides,
   };
@@ -151,6 +151,7 @@ describe("passesVisibilityFilters", () => {
     const restricted = profile({
       visibility: "restricted",
       preferences: prefs({
+        strictPreferences: true,
         educationLevels: ["master", "doctorate"],
         occupations: ["doctor"],
         dietPreferences: ["vegetarian"],

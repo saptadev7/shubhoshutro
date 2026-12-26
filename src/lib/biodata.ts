@@ -201,7 +201,6 @@ export function buildBiodataModel(input: {
             ),
           ),
         },
-        { label: L("Community preferences", "সমাজ / সম্প্রদায় পছন্দ"), value: list(prefs.communityPreferences) },
         { label: t.fields.familyExpectations, value: value(prefs.familyExpectations), wide: true },
         { label: L("Other expectations", "অন্যান্য প্রত্যাশা"), value: value(prefs.otherExpectations), wide: true },
       ],

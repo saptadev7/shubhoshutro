@@ -282,6 +282,19 @@ async function main() {
     await get("/discover", { account: accounts.ananya });
     await get("/discover?q=Kolkata&sort=newest", { account: accounts.ananya });
     await get("/discover?page=2", { account: accounts.ananya, expect: 200 });
+    await get("/discover?sort=relevance", { account: accounts.ananya });
+    await get("/discover?sort=recent", { account: accounts.ananya });
+    await get("/discover?sort=complete", { account: accounts.ananya });
+    await get("/discover?minAge=24&maxAge=34&minHeight=150&maxHeight=190", { account: accounts.ananya });
+    await get("/discover?zone=south_kolkata&settle=plan&marital=never_married", { account: accounts.ananya });
+    await get("/discover?education=masters&occupation=Engineer&employment=private", { account: accounts.ananya });
+    await get("/discover?diet=vegetarian&smoking=never&drinking=never", { account: accounts.ananya });
+    await get("/discover?community=Bengali&caste=brahmin&familyType=nuclear", { account: accounts.ananya });
+    await get("/discover?verified=1&hasPhoto=1&active=30&joined=90", { account: accounts.ananya });
+    await get("/discover?settle=no_plan&sort=best", { account: accounts.ananya });
+    if (activeLocation) {
+      await get(`/discover?locality=${activeLocation.id}&zone=${activeLocation.zone}`, { account: accounts.ananya });
+    }
     await get("/interests", { account: accounts.ananya });
     await get("/interests?tab=sent", { account: accounts.ananya });
     await get("/interests?tab=accepted", { account: accounts.ananya });
